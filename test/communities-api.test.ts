@@ -45,7 +45,10 @@ describe("Communities BFF route handlers", () => {
   describe("GET /api/communities", () => {
     it("passes cursor and limit through and returns the page", async () => {
       communities.list.mockResolvedValueOnce({
-        items: [{ id: "m_1", name: "rust" }],
+        items: [
+          { id: "m_1", name: "rust", isMember: true },
+          { id: "m_2", name: "sql", isMember: false },
+        ],
         nextCursor: "next",
       });
       const res = await directoryRoute.GET(
@@ -53,10 +56,14 @@ describe("Communities BFF route handlers", () => {
       );
       expect(res.status).toBe(200);
       expect(communities.list).toHaveBeenCalledWith({ limit: 10, cursor: "abc" });
+      expect(res.headers.get("Cache-Control")).toBe("private, no-store");
       const body = await res.json();
       expect(body).toEqual({
         ok: true,
-        communities: [{ id: "m_1", name: "rust" }],
+        communities: [
+          { id: "m_1", name: "rust", isMember: true },
+          { id: "m_2", name: "sql", isMember: false },
+        ],
         nextCursor: "next",
       });
     });

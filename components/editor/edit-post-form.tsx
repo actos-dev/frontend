@@ -1,5 +1,6 @@
 "use client";
 
+import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
 import type { Post } from "actos";
 import { ArrowLeft, Loader2, ShieldAlert } from "lucide-react";
 import Link from "next/link";
@@ -9,6 +10,8 @@ import { PostComposerFields } from "@/components/editor/post-composer-fields";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { useTranslation } from "@/lib/i18n";
+import { queryKeys } from "@/lib/query/keys";
+import type { FeedQueryPage, SavedQueryPage } from "@/lib/query/types";
 import { useSessionStore } from "@/lib/stores/session-store";
 
 export interface EditPostFormProps {
@@ -18,10 +21,12 @@ export interface EditPostFormProps {
 export function EditPostForm({ post }: EditPostFormProps) {
   const { t } = useTranslation();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { user, status } = useSessionStore();
 
   const [title, setTitle] = React.useState(post.title || "");
   const [body, setBody] = React.useState(post.body || "");
+  const [tags, setTags] = React.useState(post.tags ?? []);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   // Ownership check: must be logged in and match author's username or id
@@ -31,7 +36,7 @@ export function EditPostForm({ post }: EditPostFormProps) {
   const handleUpdate = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (isSubmitting) return;
-    if (!title.trim() || !body.trim()) return;
+    if (!title.trim()) return;
 
     setIsSubmitting(true);
     try {
@@ -41,6 +46,7 @@ export function EditPostForm({ post }: EditPostFormProps) {
         body: JSON.stringify({
           title: title.trim(),
           body: body.trim(),
+          tags,
         }),
       });
 
@@ -54,8 +60,22 @@ export function EditPostForm({ post }: EditPostFormProps) {
         return;
       }
 
+      const { data: updated } = (await res.json()) as { data: Post };
+      for (const key of [queryKeys.feeds.all, queryKeys.saved.all]) {
+        queryClient.setQueriesData<InfiniteData<FeedQueryPage | SavedQueryPage>>(
+          { queryKey: key },
+          (current) =>
+            current && {
+              ...current,
+              pages: current.pages.map((page) => ({
+                ...page,
+                items: page.items.map((item) => (item.id === updated.id ? updated : item)),
+              })),
+            },
+        );
+      }
       toast.success(t("editor.success_updated") || "Gönderi güncellendi!");
-      router.push(`/posts/${post.id}`);
+      router.push(`/posts/${updated.id}`);
     } catch (err: unknown) {
       console.error("Failed to save post changes:", err);
       toast.error(t("states.saveFailed"));
@@ -125,7 +145,8 @@ export function EditPostForm({ post }: EditPostFormProps) {
           onTitleChange={setTitle}
           body={body}
           onBodyChange={setBody}
-          tags={post.tags ?? []}
+          tags={tags}
+          onTagsChange={setTags}
           existingAttachments={post.attachments ?? []}
           titleInputTestId="edit-title-input"
           disabled={isSubmitting}
@@ -149,7 +170,7 @@ export function EditPostForm({ post }: EditPostFormProps) {
           <Button
             type="submit"
             data-testid="update-button"
-            disabled={isSubmitting || !title.trim() || !body.trim()}
+            disabled={isSubmitting || !title.trim()}
             className="min-w-[120px] font-semibold"
           >
             {isSubmitting ? (

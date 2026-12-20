@@ -36,7 +36,7 @@ export async function GET(_req: NextRequest, props: RouteParams) {
 
 /**
  * PATCH /api/posts/[id]
- * Updates an existing post's title and/or body.
+ * Updates an existing post's title, body or tags.
  * Requires authentication and ownership (author only).
  */
 export async function PATCH(req: NextRequest, props: RouteParams) {
@@ -47,19 +47,29 @@ export async function PATCH(req: NextRequest, props: RouteParams) {
     const title = typeof json?.title === "string" ? json.title.trim() : undefined;
     const body = typeof json?.body === "string" ? json.body.trim() : undefined;
 
-    if (title === undefined && body === undefined) {
+    const tags: unknown = json?.tags;
+    if (
+      tags !== undefined &&
+      (!Array.isArray(tags) || tags.some((tag) => typeof tag !== "string"))
+    ) {
       return apiErrorResponse({
         status: 400,
         code: "VALIDATION_FAILED",
-        detail: "At least one of title or body must be provided",
+        detail: "Tags must be an array of strings",
+      });
+    }
+
+    if (title === undefined && body === undefined && tags === undefined) {
+      return apiErrorResponse({
+        status: 400,
+        code: "VALIDATION_FAILED",
+        detail: "At least one of title, body or tags must be provided",
       });
     }
 
     const client = await getServerClient();
-    const updatedPost = await client.posts.update(id, {
-      title,
-      body,
-    });
+    const update = { title, body, ...(tags !== undefined ? { tags } : {}) };
+    const updatedPost = await client.posts.update(id, update);
 
     return NextResponse.json(
       { ok: true, data: updatedPost },

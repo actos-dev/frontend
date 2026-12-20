@@ -263,6 +263,7 @@
     "end": "You've reached the end of the feed."
   },
   "communities": {
+    "member_badge": "Member",
     "title": "Communities",
     "description": "Public communities on Actos. Join one to post in it.",
     "meta_description": "Browse the public communities on Actos.",

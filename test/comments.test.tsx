@@ -707,7 +707,11 @@ describe("Faz 8 — Yorumlar, Hiyerarşik Ağaç ve Sözleşme Testleri", () => 
             body: JSON.stringify({ body: "Güncellenmiş yeni metin" }),
           }),
         );
-        expect(onUpdateMock).toHaveBeenCalledWith("c_author_comment", "Güncellenmiş yeni metin");
+        expect(onUpdateMock).toHaveBeenCalledWith(
+          "c_author_comment",
+          "Güncellenmiş yeni metin",
+          expect.objectContaining({ body: "Güncellenmiş yeni metin" }),
+        );
       });
     });
 

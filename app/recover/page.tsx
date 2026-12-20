@@ -52,7 +52,13 @@ export default function RecoverPage() {
       const data = await res.json();
 
       if (!res.ok || !data.ok) {
-        setErrorMessage(data.detail || data.title || t("auth.recover.invalid_error"));
+        const message =
+          data.code === "BANNED"
+            ? t("errors.BANNED")
+            : data.code === "INVALID_KEY"
+              ? t("auth.recover.invalid_error")
+              : data.detail || data.title || t("auth.recover.invalid_error");
+        setErrorMessage(message);
         return;
       }
 

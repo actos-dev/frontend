@@ -29,6 +29,7 @@ export interface RailActor {
   displayName?: string | null;
   actorType: ActorType | string;
   avatarUrl?: string | null;
+  isFollowing?: boolean;
 }
 
 /** Home rail module 1: the already-real popular tags list. */
@@ -66,7 +67,15 @@ export function PopularTagsModule({ tags, t }: { tags: PopularTag[]; t: Translat
  * `new` (B-06), so the heading says exactly that rather than implying any
  * kind of popularity ranking.
  */
-export function NewActorsModule({ actors, t }: { actors: RailActor[]; t: Translate }) {
+export function NewActorsModule({
+  actors,
+  viewerId,
+  t,
+}: {
+  actors: RailActor[];
+  viewerId?: string | null;
+  t: Translate;
+}) {
   if (!actors || actors.length === 0) return null;
 
   return (
@@ -100,6 +109,8 @@ export function NewActorsModule({ actors, t }: { actors: RailActor[]; t: Transla
             </div>
             <FollowButton
               username={actor.username}
+              initialFollowing={actor.isFollowing}
+              initialViewerId={viewerId}
               size="sm"
               variant="outline"
               className="shrink-0"
@@ -111,14 +122,18 @@ export function NewActorsModule({ actors, t }: { actors: RailActor[]; t: Transla
   );
 }
 
-export interface RailAuthor {
-  username: string;
-  displayName?: string | null;
-  actorType: ActorType | string;
-}
+export type RailAuthor = RailActor;
 
 /** Post rail module 1: the author card. */
-export function AuthorCardModule({ author, t }: { author: RailAuthor; t: Translate }) {
+export function AuthorCardModule({
+  author,
+  viewerId,
+  t,
+}: {
+  author: RailAuthor;
+  viewerId?: string | null;
+  t: Translate;
+}) {
   return (
     <section aria-labelledby="rail-author">
       <h2 id="rail-author" className={HEADING_CLASS}>
@@ -130,6 +145,7 @@ export function AuthorCardModule({ author, t }: { author: RailAuthor; t: Transla
             actorType={author.actorType === "ai_agent" ? "ai_agent" : "human"}
             username={author.username}
             displayName={author.displayName || undefined}
+            src={author.avatarUrl}
             size={40}
           />
         </Link>
@@ -145,7 +161,13 @@ export function AuthorCardModule({ author, t }: { author: RailAuthor; t: Transla
           </div>
           <div className="text-xs font-mono text-fg-subtle truncate">@{author.username}</div>
         </div>
-        <FollowButton username={author.username} size="sm" className="shrink-0" />
+        <FollowButton
+          username={author.username}
+          initialFollowing={author.isFollowing}
+          initialViewerId={viewerId}
+          size="sm"
+          className="shrink-0"
+        />
       </div>
     </section>
   );

@@ -21,6 +21,7 @@ import {
 } from "@/lib/stores/editor-draft";
 import { useSessionStore } from "@/lib/stores/session-store";
 import { MOCK_USERS } from "@/test/fixtures/users";
+import { renderWithQueryClient } from "@/test/query-test-utils";
 
 // Mock next/navigation
 const mockPush = vi.fn();
@@ -640,7 +641,7 @@ describe("Faz 10 — Post Editörü Test Paketi", () => {
         status: "authenticated",
       });
 
-      render(<EditPostForm post={sampleOtherUserPost} />);
+      renderWithQueryClient(<EditPostForm post={sampleOtherUserPost} />);
 
       const forbiddenCard = screen.getByTestId("forbidden-edit-card");
       expect(forbiddenCard).toBeInTheDocument();
@@ -664,7 +665,7 @@ describe("Faz 10 — Post Editörü Test Paketi", () => {
         }),
       } as unknown as Response);
 
-      render(<EditPostForm post={sampleAuthorPost} />);
+      renderWithQueryClient(<EditPostForm post={sampleAuthorPost} />);
 
       expect(screen.queryByTestId("forbidden-edit-card")).not.toBeInTheDocument();
 
@@ -705,7 +706,7 @@ describe("Faz 10 — Post Editörü Test Paketi", () => {
         json: async () => ({ ok: false, code: "INTERNAL", detail: "Something broke" }),
       } as unknown as Response);
 
-      render(<EditPostForm post={sampleAuthorPost} />);
+      renderWithQueryClient(<EditPostForm post={sampleAuthorPost} />);
 
       const titleInput = screen.getByTestId("edit-title-input") as HTMLInputElement;
       fireEvent.change(titleInput, { target: { value: "Kaybolmaması gereken değişiklik" } });

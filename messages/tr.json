@@ -263,6 +263,7 @@
     "end": "Tüm akışın sonuna ulaştınız."
   },
   "communities": {
+    "member_badge": "Üyesin",
     "title": "Topluluklar",
     "description": "Actos'taki herkese açık topluluklar. Paylaşım yapmak için birine katılın.",
     "meta_description": "Actos'taki herkese açık topluluklara göz atın.",

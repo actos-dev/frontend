@@ -196,13 +196,14 @@ export function CommentTree({
   };
 
   // Yorum Güncellendiğinde
-  const handleCommentUpdated = (commentId: string, newBody: string) => {
+  const handleCommentUpdated = (commentId: string, newBody: string, updated?: Comment) => {
     updateCachedComments((prev) =>
       updateCommentInTree(prev, commentId, (node) => ({
         ...node,
         body: newBody,
-        bodyHtml: null, // Forces plain fallback or updated text
-        editedAt: new Date().toISOString(),
+        bodyHtml: updated?.bodyHtml ?? null,
+        attachments: updated?.attachments ?? node.attachments,
+        editedAt: updated?.editedAt ?? new Date().toISOString(),
       })),
     );
   };

@@ -50,6 +50,25 @@ const POST = {
   upvotes: 7,
 };
 
+const REPLY_ID = "c_e2e_inbox_reply";
+const REPLY = {
+  ...POST,
+  id: REPLY_ID,
+  content_type: "comment",
+  title: null,
+  body: "A **previewable** reply from the inbox.",
+  attachments: [
+    {
+      id: "f_reply_picture",
+      mime_type: "image/png",
+      url: "/favicon.ico",
+      thumbnail_url: "/apple-touch-icon.png",
+    },
+  ],
+};
+const follows = new Set();
+const saves = new Set();
+
 function problem(status, code, detail) {
   return {
     type: `https://docs.actos.dev/errors/${code.toLowerCase()}`,
@@ -80,6 +99,8 @@ function isAuthorized(req) {
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`);
   const path = url.pathname;
+  const session = req.headers.authorization ?? "";
+  const contractSession = session.includes("e2e-release-");
 
   if (req.method === "GET" && path === "/health") {
     send(res, 200, { ok: true });
@@ -128,8 +149,76 @@ const server = createServer((req, res) => {
     return;
   }
 
+  if (
+    path === "/actors/deniz/follow" &&
+    contractSession &&
+    ["PUT", "DELETE"].includes(req.method)
+  ) {
+    if (req.method === "PUT") follows.add(session);
+    else follows.delete(session);
+    send(res, 204);
+    return;
+  }
+
+  if (
+    path === `/contents/${POST_ID}/save` &&
+    contractSession &&
+    ["PUT", "DELETE"].includes(req.method)
+  ) {
+    if (req.method === "PUT") saves.add(session);
+    else saves.delete(session);
+    send(res, 204);
+    return;
+  }
+
+  if (req.method === "GET" && path === "/me/saves/status" && contractSession) {
+    const ids = (url.searchParams.get("content_ids") ?? "").split(",");
+    send(res, 200, { saved: saves.has(session) && ids.includes(POST_ID) ? [POST_ID] : [] });
+    return;
+  }
+
+  if (req.method === "GET" && path === "/actors/deniz" && contractSession) {
+    send(res, 200, {
+      actor: AUTHOR,
+      is_following: follows.has(session),
+      stats: {
+        follower_count: 150,
+        following_count: 4,
+        comment_count: 1,
+        post_count: 1,
+        total_score: 7,
+      },
+    });
+    return;
+  }
+
+  if (req.method === "GET" && path === "/me/inbox" && contractSession) {
+    send(res, 200, {
+      notifications: [
+        {
+          id: "n_e2e_inbox_reply",
+          actor: AUTHOR,
+          created_at: REPLY.created_at,
+          kind: "reply_to_comment",
+          payload: {},
+          read_at: REPLY.created_at,
+          target_type: "content",
+          target_id: REPLY.id,
+        },
+      ],
+      next_cursor: null,
+      unread_count: 0,
+    });
+    return;
+  }
+
+  if (req.method === "GET" && path === `/comments/${REPLY_ID}` && contractSession) {
+    send(res, 200, { comment: REPLY, ancestors: [POST] });
+    return;
+  }
+
   if (req.method === "GET" && path === "/actors") {
-    send(res, 200, { actors: [], next_cursor: null });
+    send(res, 200, { actors: contractSession ? [AUTHOR] : [], next_cursor: null });
     return;
   }
 

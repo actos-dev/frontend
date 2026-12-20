@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
       { ok: true, communities: page.communities, nextCursor: page.nextCursor },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+          "Cache-Control": "private, no-store",
         },
       },
     );

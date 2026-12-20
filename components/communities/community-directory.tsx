@@ -87,6 +87,7 @@ export function CommunityDirectory({
             <span className="font-mono tabular-nums">
               {t("communities.post_count", { count: formatCount(community.postCount, locale) })}
             </span>
+            {community.isMember && <span>{t("communities.member_badge")}</span>}
             <span className="font-mono">
               {community.visibility === "private"
                 ? t("communities.private")

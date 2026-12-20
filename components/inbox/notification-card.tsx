@@ -82,6 +82,7 @@ export interface NotificationRow {
   payload: unknown;
   createdAt: string;
   readAt?: string | null;
+  reply?: { postId?: string; preview: string; hasImages: boolean };
 }
 
 export interface NotificationCardProps {
@@ -337,7 +338,7 @@ export function NotificationCard({ notification, onRead, className }: Notificati
 
   // Payload content excerpt extraction
   const payload = (notification.payload || {}) as Record<string, unknown>;
-  const excerpt =
+  const payloadExcerpt =
     typeof payload.postTitle === "string"
       ? payload.postTitle
       : typeof payload.post_title === "string"
@@ -364,6 +365,10 @@ export function NotificationCard({ notification, onRead, className }: Notificati
                             ? payload.reason
                             : null;
 
+  const reply = notification.reply;
+  const excerpt =
+    reply?.preview || (reply?.hasImages ? t("postAttachments.content_image") : payloadExcerpt);
+
   // Target navigation link
   // YAPILACAKLAR.md §3: Hedefi silinmiş bildirim: Bağlantı 410 ekranına gider, bildirim durur.
   // Community notifications carry a community, not content: linking them to a
@@ -378,7 +383,9 @@ export function NotificationCard({ notification, onRead, className }: Notificati
       ? actor?.username
         ? `/u/${actor.username}`
         : null
-      : `/posts/${notification.targetId}`;
+      : reply?.postId
+        ? `/posts/${encodeURIComponent(reply.postId)}/comments/${encodeURIComponent(notification.targetId)}`
+        : `/posts/${encodeURIComponent(notification.targetId)}`;
 
   const handleOpen = async () => {
     if (isRead || isMarking) return;

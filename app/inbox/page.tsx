@@ -1,5 +1,4 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import type { NotificationSummary } from "actos";
 import { ArrowRight, Bell, KeyRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -13,6 +12,7 @@ import { getServerLocale, getTranslations } from "@/lib/i18n";
 import { inboxQueryOptions } from "@/lib/query/queries";
 import { makeServerQueryClient, seedInfinitePage } from "@/lib/query/server";
 import type { InboxQueryPage } from "@/lib/query/types";
+import { withReplyPreviews } from "@/lib/reply-notifications";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = getTranslations(await getServerLocale());
@@ -92,7 +92,7 @@ export default async function InboxPage(props: InboxPageProps) {
   }
 
   // 2. Oturumlu Durum: client.inbox.list(...) ile bildirimleri çeker
-  let notifications: NotificationSummary[] = [];
+  let notifications: InboxQueryPage["notifications"] = [];
   let nextCursor: string | null = null;
   let unreadCount = 0;
   let loadError: unknown = null;
@@ -102,7 +102,7 @@ export default async function InboxPage(props: InboxPageProps) {
       cursor,
       limit: 25,
     });
-    notifications = res.notifications || [];
+    notifications = await withReplyPreviews(client, res.notifications ?? []);
     nextCursor = res.nextCursor ?? null;
     unreadCount = res.unreadCount ?? 0;
   } catch (error) {

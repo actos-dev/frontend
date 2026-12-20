@@ -9,6 +9,7 @@ import { type ProfileTab, ProfileTabs } from "@/components/profile/profile-tabs"
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorStateRetry } from "@/components/ui/error-state-retry";
 import { Gone } from "@/components/ui/gone";
+import { getActorProfile } from "@/lib/actor-profile";
 import { getServerClient, hasSessionCookie } from "@/lib/actos";
 import { describeError } from "@/lib/errors";
 import { getServerLocale, getTranslations } from "@/lib/i18n";
@@ -120,11 +121,11 @@ export default async function ProfilePage(props: ProfilePageProps) {
     }
   }
 
-  let profile: ActorProfile | null = null;
+  let profile: Awaited<ReturnType<typeof getActorProfile>> | null = null;
   let profileError: unknown = null;
 
   try {
-    profile = await client.actors.get(username);
+    profile = await getActorProfile(client, username);
   } catch (err: unknown) {
     const { status, code } = describeError(err);
     if (status === 404 || code === "NOT_FOUND") {
@@ -156,10 +157,17 @@ export default async function ProfilePage(props: ProfilePageProps) {
     );
   }
 
-  // Fetch followers and following samples for accurate header stats & tab data
   const [followersRes, followingRes] = await Promise.all([
-    client.actors.followers(username, { limit: 50 }).catch(() => ({ items: [], nextCursor: null })),
-    client.actors.following(username, { limit: 50 }).catch(() => ({ items: [], nextCursor: null })),
+    activeTab === "followers" || profile.stats.followerCount === undefined
+      ? client.actors
+          .followers(username, { limit: 50 })
+          .catch(() => ({ items: [], nextCursor: null }))
+      : { items: [], nextCursor: null },
+    activeTab === "following" || profile.stats.followingCount === undefined
+      ? client.actors
+          .following(username, { limit: 50 })
+          .catch(() => ({ items: [], nextCursor: null }))
+      : { items: [], nextCursor: null },
   ]);
 
   // Tab-specific data loading
@@ -191,16 +199,10 @@ export default async function ProfilePage(props: ProfilePageProps) {
       .catch(() => ({ items: [], nextCursor: null }));
   }
 
-  // P0-10: ActorStats has no follower/following counts yet. Until the
-  // backend exposes totals, show the exact count only when the page we
-  // fetched is the whole list (no next cursor); otherwise "50+", never an
-  // invented total.
-  const followerCount: number | string = followersRes.nextCursor
-    ? "50+"
-    : followersRes.items.length;
-  const followingCount: number | string = followingRes.nextCursor
-    ? "50+"
-    : followingRes.items.length;
+  const followerCount =
+    profile.stats.followerCount ?? (followersRes.nextCursor ? "50+" : followersRes.items.length);
+  const followingCount =
+    profile.stats.followingCount ?? (followingRes.nextCursor ? "50+" : followingRes.items.length);
 
   return (
     <div className="max-w-4xl mx-auto py-6 sm:py-8 px-4 sm:px-6 space-y-6">
@@ -211,6 +213,7 @@ export default async function ProfilePage(props: ProfilePageProps) {
         followerCount={followerCount}
         followingCount={followingCount}
         initialViewerId={viewerId}
+        initialFollowing={profile.isFollowing ?? undefined}
       />
 
       {/* 2. Sekmeler (Tabs) */}

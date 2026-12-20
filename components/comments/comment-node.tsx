@@ -4,6 +4,7 @@ import type { Comment, CommentNode as CommentNodeType } from "actos";
 import {
   ArrowBigDown,
   ArrowBigUp,
+  Bookmark,
   CornerDownRight,
   MessageSquare,
   Pencil,
@@ -14,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActorHoverCard } from "@/components/actor/actor-hover-card";
 import { CommentForm } from "@/components/comments/comment-form";
+import { PostAttachments } from "@/components/post/post-attachments";
 import { CodeBlockEnhancer } from "@/components/render/code-block-enhancer";
 import { ActorAvatar } from "@/components/ui/avatar";
 import { ActorBadge, type ActorType } from "@/components/ui/badge";
@@ -45,7 +47,7 @@ export interface CommentNodeProps {
   maxDepth?: number;
   collapsedIds: Set<string>;
   onToggleCollapse: (commentId: string) => void;
-  onCommentUpdated?: (commentId: string, newBody: string) => void;
+  onCommentUpdated?: (commentId: string, newBody: string, updated?: Comment) => void;
   onCommentDeleted?: (commentId: string) => void;
   onReplyAdded?: (parentId: string, reply: Comment) => void;
 }
@@ -81,10 +83,11 @@ export function CommentNodeComponent({
   const [editBody, setEditBody] = useState(comment.body || "");
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const interaction = useContentInteraction(comment.id, {
-    score: comment.score ?? 0,
-    userVote: 0,
-  });
+  const interaction = useContentInteraction(
+    comment.id,
+    { score: comment.score ?? 0, userVote: 0 },
+    comment.deleted ? null : (user?.id ?? null),
+  );
   const { userVote, score, isVoting } = interaction;
   const deleteComment = useDeleteCommentMutation(postId, comment.id);
   const isDeleting = deleteComment.isPending;
@@ -171,7 +174,7 @@ export function CommentNodeComponent({
       }
 
       setIsEditing(false);
-      onCommentUpdated?.(comment.id, trimmed);
+      onCommentUpdated?.(comment.id, data.data?.body ?? trimmed, data.data);
       toast.success(t("comments.updated_success"));
     } catch {
       toast.error(t("comments.update_network_error"));
@@ -415,6 +418,10 @@ export function CommentNodeComponent({
             </div>
           )}
 
+          {!isDeleted && !isEditing && Boolean(comment.attachments?.length) && (
+            <PostAttachments attachments={comment.attachments} />
+          )}
+
           {/* Alt Aksiyon Çubuğu: Oy Verme, Yanıtla, Düzenle, Sil */}
           {!isDeleted && !isEditing && (
             <div className="flex items-center gap-3 pt-1 text-xs text-muted-foreground flex-wrap">
@@ -489,6 +496,24 @@ export function CommentNodeComponent({
                 <MessageSquare className="w-3 h-3" />
                 <span>{t("comments.reply")}</span>
               </button>
+
+              {user && (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 rounded-sm px-1.5 py-1 hover:bg-muted/40 hover:text-foreground"
+                  aria-label={t(interaction.saved ? "interactions.remove_saved" : "common.save")}
+                  aria-pressed={Boolean(interaction.saved)}
+                  disabled={interaction.isSaving}
+                  onClick={() => {
+                    void interaction.save(!interaction.saved).catch(() => {
+                      toast.error(t("interactions.save_failed"));
+                    });
+                  }}
+                >
+                  <Bookmark className={interaction.saved ? "h-3 w-3 fill-current" : "h-3 w-3"} />
+                  <span>{t(interaction.saved ? "common.saved" : "common.save")}</span>
+                </button>
+              )}
 
               {/* Sahiplik Butonları: Düzenle & Sil */}
               {isAuthor && (

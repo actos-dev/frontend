@@ -17,6 +17,7 @@ import type {
   FeedQueryPage,
   SavedQueryPage,
 } from "@/lib/query/types";
+import { lookupSavedStatus } from "@/lib/saved-status";
 
 type FeedCache = InfiniteData<FeedQueryPage, string | null>;
 type CommentCache = InfiniteData<CommentQueryPage, string | null>;
@@ -159,6 +160,24 @@ export function useContentInteraction(
         current && current.saved === null ? { ...current, saved: initial.saved ?? false } : current,
     );
   }, [contentId, initial.saved, principalId, queryClient]);
+
+  useEffect(() => {
+    if (!principalId || !contentId || interaction.saved !== null || initial.saved !== undefined) {
+      return;
+    }
+
+    let active = true;
+    void lookupSavedStatus(principalId, contentId).then((saved) => {
+      if (!active || saved === undefined) return;
+      queryClient.setQueryData<ContentInteraction>(
+        queryKeys.interactions.content(contentId, principalId),
+        (current) => (current?.saved === null ? { ...current, saved } : current),
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, [contentId, initial.saved, interaction.saved, principalId, queryClient]);
 
   const voteMutation = useMutation({
     mutationFn: async (nextVote: -1 | 0 | 1) => {
@@ -346,14 +365,14 @@ export function useContentInteraction(
 
 export function useFollowMutation(
   username: string,
-  initialFollowing = false,
+  initialFollowing?: boolean,
   principalId: string | null = null,
 ) {
   const queryClient = useQueryClient();
   const key = queryKeys.interactions.follow(username, principalId);
   const query = useQuery({
     queryKey: key,
-    queryFn: async () => initialFollowing,
+    queryFn: async () => initialFollowing ?? false,
     enabled: false,
     initialData: initialFollowing,
     staleTime: Number.POSITIVE_INFINITY,
@@ -373,7 +392,7 @@ export function useFollowMutation(
       return { previous };
     },
     onError: (_error, _next, context) => {
-      if (context?.previous !== undefined) queryClient.setQueryData(key, context.previous);
+      if (context) queryClient.setQueryData(key, context.previous ?? false);
     },
   });
   return {

@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getServerClient } from "@/lib/actos";
 import { apiErrorResponse } from "@/lib/errors";
+import { withReplyPreviews } from "@/lib/reply-notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         ok: true,
-        notifications: items,
+        notifications: await withReplyPreviews(client, items),
         nextCursor: res.nextCursor ?? null,
         unreadCount: res.unreadCount ?? 0,
       },

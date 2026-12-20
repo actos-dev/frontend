@@ -31,7 +31,7 @@ export interface FollowButtonProps {
  */
 export function FollowButton({
   username,
-  initialFollowing = false,
+  initialFollowing,
   initialViewerId,
   variant,
   size = "sm",
@@ -50,9 +50,9 @@ export function FollowButton({
         ? null
         : (initialViewerId ?? null);
   const initialStateMatchesViewer = initialViewerId === undefined || initialViewerId === viewerId;
-  const viewerInitialFollowing = initialStateMatchesViewer ? initialFollowing : false;
+  const viewerInitialFollowing = initialStateMatchesViewer ? initialFollowing : undefined;
   const followMutation = useFollowMutation(username, viewerInitialFollowing, viewerId);
-  const following = followMutation.following ?? viewerInitialFollowing;
+  const following = followMutation.following ?? viewerInitialFollowing ?? false;
   const isPending = followMutation.isPending;
 
   // Kendi profili kontrolü (Plan §Faz 9)

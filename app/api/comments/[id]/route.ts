@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getServerClient } from "@/lib/actos";
 import { apiErrorResponse } from "@/lib/errors";
+import { renderCommentBody } from "@/lib/render/comment-tree";
 
 export const dynamic = "force-dynamic";
 
@@ -73,7 +74,7 @@ export async function PATCH(req: NextRequest, props: RouteProps) {
     const updated = await client.comments.update(id, { body: body.trim() });
 
     return NextResponse.json(
-      { ok: true, data: updated },
+      { ok: true, data: await renderCommentBody(updated) },
       {
         status: 200,
         headers: {

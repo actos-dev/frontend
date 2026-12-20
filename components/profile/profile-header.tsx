@@ -18,6 +18,7 @@ export interface ProfileHeaderProps {
   followerCount?: number | string;
   followingCount?: number | string;
   initialViewerId?: string | null;
+  initialFollowing?: boolean;
   className?: string;
 }
 
@@ -27,6 +28,7 @@ export function ProfileHeader({
   followerCount = 0,
   followingCount = 0,
   initialViewerId,
+  initialFollowing,
   className,
 }: ProfileHeaderProps) {
   const { locale, t } = useTranslation();
@@ -104,6 +106,7 @@ export function ProfileHeader({
               username={username}
               size="default"
               initialViewerId={initialViewerId}
+              initialFollowing={initialFollowing}
               className="w-full sm:w-auto"
             />
           )}

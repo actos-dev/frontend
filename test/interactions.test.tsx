@@ -271,7 +271,10 @@ describe("Faz 9 — Etkileşimler Test Paketi", () => {
       const failedRequest = new Promise<Response>((resolve) => {
         finishFailedVote = resolve;
       });
-      vi.mocked(globalThis.fetch).mockImplementation((_input, init) => {
+      vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
+        if (String(input).startsWith("/api/me/saves/status?")) {
+          return Promise.resolve(Response.json({ saved: [] }));
+        }
         const payload = JSON.parse(String(init?.body)) as { contentId: string };
         if (payload.contentId === sampleOtherPost.id) return failedRequest;
         return Promise.resolve({
@@ -306,7 +309,11 @@ describe("Faz 9 — Etkileşimler Test Paketi", () => {
       fireEvent.click(upvoteButtons[0]);
       fireEvent.click(upvoteButtons[1]);
 
-      await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(2));
+      await waitFor(() =>
+        expect(
+          vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => url === "/api/actions/vote"),
+        ).toHaveLength(2),
+      );
       await waitFor(() => {
         const cache = queryClient.getQueryData<{ pages: Array<{ items: Post[] }> }>(feedKey);
         expect(cache?.pages[0]?.items.find((item) => item.id === secondPost.id)?.score).toBe(21);

@@ -4,7 +4,7 @@ import { ArrowLeft, GitFork } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CommentNodeComponent } from "@/components/comments/comment-node";
+import { CommentBranch } from "@/components/comments/comment-branch";
 import { ErrorStateRetry } from "@/components/ui/error-state-retry";
 import { Gone } from "@/components/ui/gone";
 import { getServerClient } from "@/lib/actos";
@@ -166,16 +166,12 @@ export default async function DeepCommentPage(props: DeepCommentPageProps) {
 
         {/* Derin Dal Kökü ve Alt Ağacı */}
         <div className="p-4 sm:p-6 rounded-xl bg-card border border-border/80 shadow-2xs">
-          <CommentNodeComponent
+          <CommentBranch
             comment={rootNode}
             postId={postId}
             postAuthorId={post?.author?.id}
             postAuthorUsername={post?.author?.username}
             highlightedCommentId={commentId}
-            depth={0}
-            maxDepth={6}
-            collapsedIds={new Set()}
-            onToggleCollapse={() => {}}
           />
         </div>
       </div>
