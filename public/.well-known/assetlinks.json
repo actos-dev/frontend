@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "tr.com.actos.mobile",
+      "sha256_cert_fingerprints": [
+        "7C:09:80:7D:09:9B:2A:DB:38:A5:52:5C:81:55:CA:82:5C:7D:7F:FE:11:9D:77:0C:94:5E:9A:12:61:BC:A3:E5"
+      ]
+    }
+  }
+]
