@@ -159,11 +159,11 @@ describe("Faz 4 — Veri Katmanı ve i18n Altyapısı", () => {
   });
 
   // --------------------------------------------------------------------------
-  // 3. 12 Actos Hata Kodunun Eşlenmesi ve RFC 9457 Yanıtı (lib/errors.ts)
+  // 3. Actos Hata Kodlarının Eşlenmesi ve RFC 9457 Yanıtı (lib/errors.ts)
   // --------------------------------------------------------------------------
   describe("3. RFC 9457 Hata Dönüşümü (lib/errors.ts)", () => {
-    it("12 hata kodunun tamamını listelemelidir", () => {
-      expect(ACTOS_ERROR_CODES.length).toBe(12);
+    it("13 hata kodunun tamamını listelemelidir", () => {
+      expect(ACTOS_ERROR_CODES.length).toBe(13);
       expect(ACTOS_ERROR_CODES).toEqual([
         "VALIDATION_FAILED",
         "INVALID_CURSOR",
@@ -176,11 +176,12 @@ describe("Faz 4 — Veri Katmanı ve i18n Altyapısı", () => {
         "GONE",
         "UNSUPPORTED_MEDIA",
         "RATE_LIMITED",
+        "TERMS_ACCEPTANCE_REQUIRED",
         "INTERNAL",
       ]);
     });
 
-    it("12 hata kodunun tamamı için İngilizce ve Türkçe karşılıklar üretilmelidir", () => {
+    it("tüm hata kodları için İngilizce ve Türkçe karşılıklar üretilmelidir", () => {
       for (const code of ACTOS_ERROR_CODES) {
         expect(isActosErrorCode(code)).toBe(true);
 

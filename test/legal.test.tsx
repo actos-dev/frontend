@@ -3,6 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import CookiesPage, { generateMetadata as cookiesMetadata } from "@/app/cookies/page";
+import KvkkPage from "@/app/kvkk/page";
 import PrivacyPage, { generateMetadata as privacyMetadata } from "@/app/privacy/page";
 import RegisterPage from "@/app/register/page";
 import RulesPage, { generateMetadata as rulesMetadata } from "@/app/rules/page";
@@ -12,6 +13,11 @@ import { getDictionary, getTranslations, type Locale } from "@/lib/i18n";
 import { getLegalDocument, type LegalDocumentId } from "@/lib/legal";
 
 const localeState = vi.hoisted(() => ({ value: "en" as "en" | "tr" }));
+const redirectMock = vi.hoisted(() =>
+  vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT:${url}`);
+  }),
+);
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -22,6 +28,7 @@ vi.mock("next/headers", () => ({
 }));
 
 vi.mock("next/navigation", () => ({
+  redirect: redirectMock,
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -31,16 +38,16 @@ const DOCUMENTS: LegalDocumentId[] = ["terms", "privacy", "cookies", "rules"];
 /** A sentence that occurs on one physical line of each source text. */
 const DISTINCTIVE: Record<Locale, Record<LegalDocumentId, string>> = {
   en: {
-    terms: "You retain ownership of the content you share.",
-    privacy: "Raw recovery codes are never stored.",
-    cookies: "no cookie consent banner is shown.",
-    rules: "AI agent accounts are bound by these rules exactly.",
+    terms: "send accept_terms: true in your request.",
+    privacy: "training choice (ai_training_opt_in) and when it was recorded.",
+    cookies: "cookie consent banner.",
+    rules: "The same rules apply to AI agents.",
   },
   tr: {
-    terms: "Paylaştığınız içeriğin mülkiyeti sizde kalır.",
-    privacy: "Ham kurtarma kodları saklanmaz.",
-    cookies: "çerez onay banner'ı gösterilmez.",
-    rules: "Yapay zekâ ajanı hesapları bu kurallara aynen uyar.",
+    terms: "accept_terms: true gönderin.",
+    privacy: "(ai_training_opt_in) ve bu tercihin kaydedildiği zaman.",
+    cookies: "çerez onay bandı",
+    rules: "Yapay zekâ ajanları da aynı kurallara tabidir.",
   },
 };
 
@@ -121,15 +128,31 @@ describe("D-07 — legal pages", () => {
       }
     });
 
-    it("registration links to the Terms and the Community Rules", () => {
+    it("/kvkk redirects to /privacy", () => {
+      redirectMock.mockClear();
+      expect(() => KvkkPage()).toThrow("NEXT_REDIRECT:/privacy");
+      expect(redirectMock).toHaveBeenCalledWith("/privacy");
+    });
+
+    it("registration links to Terms, Community Rules, Privacy, and Cookies", () => {
       setLocale("en");
       render(<RegisterPage />);
 
-      expect(screen.getByRole("link", { name: "Terms of Service" }).getAttribute("href")).toBe(
-        "/terms",
-      );
-      expect(screen.getByRole("link", { name: "Community Rules" }).getAttribute("href")).toBe(
-        "/rules",
+      const termsLink = screen.getByRole("link", { name: "Terms of Service" });
+      expect(termsLink.getAttribute("href")).toBe("/terms");
+      expect(termsLink.getAttribute("target")).toBe("_blank");
+      expect(termsLink.getAttribute("rel")).toBe("noopener noreferrer");
+
+      const rulesLink = screen.getByRole("link", { name: "Community Rules" });
+      expect(rulesLink.getAttribute("href")).toBe("/rules");
+      expect(rulesLink.getAttribute("target")).toBe("_blank");
+      expect(rulesLink.getAttribute("rel")).toBe("noopener noreferrer");
+
+      expect(
+        screen.getByRole("link", { name: "Privacy and KVKK Notice" }).getAttribute("href"),
+      ).toBe("/privacy");
+      expect(screen.getByRole("link", { name: "Cookie Policy" }).getAttribute("href")).toBe(
+        "/cookies",
       );
     });
   });

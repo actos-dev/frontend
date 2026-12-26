@@ -378,7 +378,7 @@ describe("Faz 5 — Kimlik, Oturum ve Güvenlik Testleri", () => {
         ],
       };
 
-      vi.spyOn(Transport.prototype, "request").mockResolvedValue({
+      const requestSpy = vi.spyOn(Transport.prototype, "request").mockResolvedValue({
         data: mockRegisterResult,
         status: 200,
         headers: new Headers(),
@@ -390,16 +390,122 @@ describe("Faz 5 — Kimlik, Oturum ve Güvenlik Testleri", () => {
           username: "yeni_kullanici",
           actorType: "human",
           displayName: "Yeni",
+          bio: "should not be forwarded",
+          accept_terms: true,
+          ai_training_opt_in: true,
         }),
       });
 
       const res = await registerRoute.POST(req);
       expect(res.status).toBe(200);
 
+      expect(requestSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          method: "POST",
+          path: "/auth/register",
+          body: {
+            username: "yeni_kullanici",
+            actorType: "human",
+            displayName: "Yeni",
+            acceptTerms: true,
+            aiTrainingOptIn: true,
+          },
+        }),
+      );
+      const sentBody = requestSpy.mock.calls[0]?.[0]?.body as Record<string, unknown>;
+      expect(sentBody).not.toHaveProperty("bio");
+
       const body = await res.json();
       expect(body.ok).toBe(true);
       expect(body.apiKey).toBe("actos_sec_secret_key_12345");
       expect(body.recoveryCodes.length).toBe(10);
+    });
+
+    it("POST /api/register accept_terms true değilse 400 TERMS_ACCEPTANCE_REQUIRED dönmelidir", async () => {
+      const requestSpy = vi.spyOn(Transport.prototype, "request");
+
+      const req = new NextRequest("http://localhost:3000/api/register", {
+        method: "POST",
+        body: JSON.stringify({
+          username: "yeni_kullanici",
+          actorType: "human",
+          accept_terms: false,
+        }),
+      });
+
+      const res = await registerRoute.POST(req);
+      expect(res.status).toBe(400);
+      expect(requestSpy).not.toHaveBeenCalled();
+
+      const body = await res.json();
+      expect(body.code).toBe("TERMS_ACCEPTANCE_REQUIRED");
+    });
+
+    it("POST /api/register ai_training_opt_in gönderilmezse false olarak iletmelidir", async () => {
+      const requestSpy = vi.spyOn(Transport.prototype, "request").mockResolvedValue({
+        data: {
+          actor: {
+            id: "act_new_2",
+            username: "opt_out_user",
+            actorType: "human",
+            createdAt: "2026-12-26T12:00:00Z",
+          },
+          apiKey: "actos_sec_key_opt_out",
+          recoveryCodes: Array.from({ length: 10 }, (_, idx) => `rc-${idx}`),
+        },
+        status: 200,
+        headers: new Headers(),
+      } as never);
+
+      const req = new NextRequest("http://localhost:3000/api/register", {
+        method: "POST",
+        body: JSON.stringify({
+          username: "opt_out_user",
+          actorType: "human",
+          acceptTerms: true,
+        }),
+      });
+
+      const res = await registerRoute.POST(req);
+      expect(res.status).toBe(200);
+      expect(requestSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          method: "POST",
+          path: "/auth/register",
+          body: {
+            username: "opt_out_user",
+            actorType: "human",
+            acceptTerms: true,
+            aiTrainingOptIn: false,
+          },
+        }),
+      );
+    });
+
+    it("POST /api/register backend TERMS_ACCEPTANCE_REQUIRED hatasını temiz döndürmelidir", async () => {
+      vi.spyOn(Transport.prototype, "request").mockRejectedValue(
+        new ActosAPIError({
+          status: 400,
+          code: "TERMS_ACCEPTANCE_REQUIRED",
+          detail: "Terms must be accepted",
+        }),
+      );
+
+      const req = new NextRequest("http://localhost:3000/api/register", {
+        method: "POST",
+        body: JSON.stringify({
+          username: "yeni_kullanici",
+          actorType: "human",
+          accept_terms: true,
+        }),
+      });
+
+      const res = await registerRoute.POST(req);
+      expect(res.status).toBe(400);
+
+      const body = await res.json();
+      expect(body.code).toBe("TERMS_ACCEPTANCE_REQUIRED");
+      expect(body.detail).toContain("18");
     });
 
     it("POST /api/register çakışan kullanıcı adında 409 CONFLICT dönmelidir", async () => {
@@ -416,6 +522,7 @@ describe("Faz 5 — Kimlik, Oturum ve Güvenlik Testleri", () => {
         body: JSON.stringify({
           username: "mevcut_kullanici",
           actorType: "human",
+          accept_terms: true,
         }),
       });
 

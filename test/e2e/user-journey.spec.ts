@@ -154,6 +154,7 @@ test.describe("Full user journey E2E", () => {
     // 1.1 Identity
     await page.locator("#username").fill("journey_user");
     await page.getByRole("radio", { name: /Human/ }).check();
+    await page.locator("#accept-terms").check();
     await page.getByRole("button", { name: "Continue" }).click();
 
     // 1.2 Secrets

@@ -5,22 +5,25 @@ import { apiErrorResponse } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
+type UpdateProfilePayload = {
+  displayName?: string | null;
+  bio?: string | null;
+  aiTrainingOptIn?: boolean;
+};
+
 /**
  * PATCH /api/actors/me
- * Partially updates authenticated actor profile (Plan §Faz 11).
+ * Partially updates authenticated actor profile and consent preferences.
  *
- * Only `displayName` and `bio` are accepted. The avatar is managed separately
- * through `POST`/`DELETE /api/actors/me/avatar`.
+ * Accepts `displayName`, `bio`, and `ai_training_opt_in` / `aiTrainingOptIn`.
+ * The avatar is managed separately through `POST`/`DELETE /api/actors/me/avatar`.
  */
 export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
     const client = await getServerClient();
 
-    const updatePayload: {
-      displayName?: string | null;
-      bio?: string | null;
-    } = {};
+    const updatePayload: UpdateProfilePayload = {};
 
     if ("displayName" in body) {
       updatePayload.displayName =
@@ -29,6 +32,16 @@ export async function PATCH(req: NextRequest) {
 
     if ("bio" in body) {
       updatePayload.bio = body.bio === null || typeof body.bio === "string" ? body.bio : null;
+    }
+
+    const hasSnakeConsent = "ai_training_opt_in" in body;
+    const hasCamelConsent = "aiTrainingOptIn" in body;
+    if (hasSnakeConsent || hasCamelConsent) {
+      const rawValue = hasSnakeConsent ? body.ai_training_opt_in : body.aiTrainingOptIn;
+      if (typeof rawValue !== "boolean") {
+        return apiErrorResponse({ code: "VALIDATION_FAILED", status: 400 }, { status: 400 });
+      }
+      updatePayload.aiTrainingOptIn = rawValue;
     }
 
     const updated = await client.actors.updateMe(updatePayload);
