@@ -11,9 +11,9 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: NextRequest) {
   const username = request.nextUrl.searchParams.get("username")?.trim().toLowerCase() || "";
-  if (!/^[a-z0-9_]{3,30}$/.test(username)) {
+  if (!/^[a-z0-9_]{3,32}$/.test(username)) {
     return NextResponse.json(
-      { ok: false, detail: "Username must be 3–30 lowercase letters, numbers, or underscores." },
+      { ok: false, detail: "Username must be 3–32 lowercase letters, numbers, or underscores." },
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }

@@ -21,5 +21,7 @@ export function getClientFeedDensity(): FeedDensityOption {
 /** Store a device-local preference using the same persistent cookie model as theme and language. */
 export function setFeedDensityPreference(density: FeedDensityOption): void {
   if (!isFeedDensity(density) || typeof document === "undefined") return;
-  document.cookie = `${FEED_DENSITY_COOKIE}=${density}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`;
+  const secure =
+    typeof window !== "undefined" && window.location?.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${FEED_DENSITY_COOKIE}=${density}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
 }

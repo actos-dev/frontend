@@ -21,6 +21,7 @@ export const ACTOS_ERROR_CODES = [
   "GONE",
   "UNSUPPORTED_MEDIA",
   "RATE_LIMITED",
+  "TERMS_ACCEPTANCE_REQUIRED",
   "INTERNAL",
 ] as const;
 

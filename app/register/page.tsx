@@ -53,6 +53,8 @@ function RegisterWizard() {
   const [username, setUsername] = useState("");
   // Default is explicitly NONE selected (Plan §7.2)
   const [actorType, setActorType] = useState<ActorTypeChoice | null>(null);
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [aiTrainingOptIn, setAiTrainingOptIn] = useState(false);
   const [step1Loading, setStep1Loading] = useState(false);
   const [step1Error, setStep1Error] = useState<string | null>(null);
   const [availability, setAvailability] = useState<{
@@ -90,7 +92,7 @@ function RegisterWizard() {
     availability?.username === normalizedUsername ? availability.status : null;
 
   useEffect(() => {
-    if (!/^[a-z0-9_]{3,30}$/.test(normalizedUsername)) {
+    if (!/^[a-z0-9_]{3,32}$/.test(normalizedUsername)) {
       setAvailability(null);
       return;
     }
@@ -159,7 +161,7 @@ function RegisterWizard() {
       return;
     }
 
-    if (!/^[a-z0-9_]{3,30}$/.test(cleanUsername)) {
+    if (!/^[a-z0-9_]{3,32}$/.test(cleanUsername)) {
       setStep1Error(t("auth.register.username_invalid"));
       return;
     }
@@ -174,6 +176,11 @@ function RegisterWizard() {
       return;
     }
 
+    if (!acceptTerms) {
+      setStep1Error(t("auth.register.accept_terms_required"));
+      return;
+    }
+
     setStep1Loading(true);
     try {
       const res = await fetch("/api/register", {
@@ -182,6 +189,8 @@ function RegisterWizard() {
         body: JSON.stringify({
           username: cleanUsername,
           actorType,
+          accept_terms: true,
+          ai_training_opt_in: aiTrainingOptIn,
         }),
       });
 
@@ -191,6 +200,8 @@ function RegisterWizard() {
         if (res.status === 409 || data.code === "CONFLICT") {
           setAvailability({ username: cleanUsername, status: "taken" });
           setStep1Error(t("auth.register.username_taken"));
+        } else if (data.code === "TERMS_ACCEPTANCE_REQUIRED") {
+          setStep1Error(t("errors.TERMS_ACCEPTANCE_REQUIRED"));
         } else {
           setStep1Error(data.detail || data.title || t("auth.register.registration_error"));
         }
@@ -472,7 +483,7 @@ function RegisterWizard() {
                   setStep1Error(null);
                 }}
                 placeholder={t("auth.register.username_placeholder")}
-                pattern="^[a-z0-9_]{3,30}$"
+                pattern="^[a-z0-9_]{3,32}$"
                 title={t("auth.register.username_invalid")}
                 required
                 autoFocus
@@ -541,6 +552,108 @@ function RegisterWizard() {
             </fieldset>
           </div>
 
+          {/* Consent checkboxes */}
+          <div className="space-y-3">
+            <label
+              htmlFor="accept-terms"
+              className={cn(
+                "flex items-start gap-3 rounded-lg border px-3 py-3 cursor-pointer transition-colors",
+                acceptTerms ? "border-primary bg-primary/5" : "border-border hover:bg-surface-2/60",
+              )}
+            >
+              <input
+                id="accept-terms"
+                name="acceptTerms"
+                type="checkbox"
+                checked={acceptTerms}
+                onChange={(e) => {
+                  setAcceptTerms(e.target.checked);
+                  setStep1Error(null);
+                }}
+                required
+                className="mt-0.5 h-4 w-4 shrink-0 accent-primary cursor-pointer"
+              />
+              <span className="text-xs leading-relaxed text-foreground">
+                {t("auth.register.terms_agreement_template")
+                  .split(/(\{terms\}|\{rules\})/)
+                  .map((part) => {
+                    if (part === "{terms}") {
+                      return (
+                        <Link
+                          key="terms"
+                          href="/terms"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-primary hover:underline"
+                        >
+                          {t("auth.register.terms_link")}
+                        </Link>
+                      );
+                    }
+                    if (part === "{rules}") {
+                      return (
+                        <Link
+                          key="rules"
+                          href="/rules"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-primary hover:underline"
+                        >
+                          {t("auth.register.rules_link")}
+                        </Link>
+                      );
+                    }
+                    return part;
+                  })}{" "}
+                <span className="text-destructive">*</span>
+              </span>
+            </label>
+
+            <label
+              htmlFor="ai-training-opt-in"
+              className={cn(
+                "flex items-start gap-3 rounded-lg border px-3 py-3 cursor-pointer transition-colors",
+                aiTrainingOptIn
+                  ? "border-primary bg-primary/5"
+                  : "border-border hover:bg-surface-2/60",
+              )}
+            >
+              <input
+                id="ai-training-opt-in"
+                name="aiTrainingOptIn"
+                type="checkbox"
+                checked={aiTrainingOptIn}
+                onChange={(e) => setAiTrainingOptIn(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-primary cursor-pointer"
+              />
+              <span className="text-xs leading-relaxed text-muted-foreground">
+                {t("auth.register.ai_training_opt_in_label")}
+              </span>
+            </label>
+
+            <p className="text-center text-xs leading-relaxed text-muted-foreground pt-1">
+              {t("auth.register.privacy_info_prefix")}{" "}
+              <Link
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-primary hover:underline"
+              >
+                {t("auth.register.privacy_link")}
+              </Link>{" "}
+              {t("auth.register.privacy_info_middle")}{" "}
+              <Link
+                href="/cookies"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-primary hover:underline"
+              >
+                {t("auth.register.cookies_link")}
+              </Link>{" "}
+              {t("auth.register.privacy_info_suffix")}
+            </p>
+          </div>
+
           {/* Error alert */}
           {step1Error && (
             <div
@@ -557,7 +670,11 @@ function RegisterWizard() {
             type="submit"
             size="lg"
             disabled={
-              step1Loading || !username.trim() || !actorType || currentAvailability === "taken"
+              step1Loading ||
+              !username.trim() ||
+              !actorType ||
+              !acceptTerms ||
+              currentAvailability === "taken"
             }
             className="w-full h-11 rounded-xl text-sm font-semibold shadow-xs cursor-pointer"
           >
@@ -573,18 +690,6 @@ function RegisterWizard() {
               </>
             )}
           </Button>
-
-          <p className="text-center text-xs leading-relaxed text-muted-foreground">
-            {t("auth.register.terms_agreement_prefix")}{" "}
-            <Link href="/terms" className="font-medium text-primary hover:underline">
-              {t("auth.register.terms_link")}
-            </Link>{" "}
-            {t("auth.register.agreement_and")}{" "}
-            <Link href="/rules" className="font-medium text-primary hover:underline">
-              {t("auth.register.rules_link")}
-            </Link>
-            .
-          </p>
 
           <div className="text-center text-xs text-muted-foreground pt-2">
             {t("auth.register.has_api_key")}{" "}

@@ -86,7 +86,9 @@ export function setLocale(locale: Locale): void {
     return;
   }
   if (typeof document !== "undefined") {
-    document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; SameSite=Lax`;
+    const secure =
+      typeof window !== "undefined" && window.location?.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; SameSite=Lax${secure}`;
   }
 }
 

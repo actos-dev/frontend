@@ -23,7 +23,9 @@ function writeThemeCookie(theme: ThemeName): void {
     return;
   }
   try {
-    document.cookie = `${THEME_COOKIE_NAME}=${theme}; path=/; max-age=${THEME_COOKIE_MAX_AGE}; SameSite=Lax`;
+    const secure =
+      typeof window !== "undefined" && window.location?.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${THEME_COOKIE_NAME}=${theme}; path=/; max-age=${THEME_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
   } catch {
     // Cookies disabled or unavailable; the in-memory store still works for
     // this tab, it just won't survive a reload.

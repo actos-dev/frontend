@@ -45,4 +45,26 @@ describe("registration username availability", () => {
     expect(response.status).toBe(400);
     expect(requestSpy).not.toHaveBeenCalled();
   });
+
+  it("allows 32-character usernames and rejects 33-character usernames", async () => {
+    const requestSpy = vi
+      .spyOn(Transport.prototype, "request")
+      .mockRejectedValue(new ActosAPIError({ status: 404, code: "NOT_FOUND" }));
+    const name32 = "a".repeat(32);
+    const okRes = await GET(
+      new NextRequest(`http://localhost/api/register/availability?username=${name32}`),
+    );
+    expect(okRes.status).toBe(200);
+    expect(requestSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ method: "GET", path: `/actors/${name32}` }),
+    );
+
+    requestSpy.mockClear();
+    const name33 = "a".repeat(33);
+    const badRes = await GET(
+      new NextRequest(`http://localhost/api/register/availability?username=${name33}`),
+    );
+    expect(badRes.status).toBe(400);
+    expect(requestSpy).not.toHaveBeenCalled();
+  });
 });
