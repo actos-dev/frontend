@@ -77,6 +77,11 @@ export function PostAttachments({ attachments, thumbnailUrl, className }: PostAt
         >
           {imageAttachments.slice(0, 4).map((att, index) => {
             const displayUrl = att.url || att.thumbnailUrl;
+            // A lone image keeps the server's proportions, capped at 520px tall.
+            const size =
+              imageAttachments.length === 1 && att.width && att.height
+                ? { width: att.width, height: att.height }
+                : null;
 
             return (
               <button
@@ -86,18 +91,30 @@ export function PostAttachments({ attachments, thumbnailUrl, className }: PostAt
                 onClick={() => setSelectedImage(displayUrl)}
                 className={cn(
                   "group relative overflow-hidden border border-border bg-bg-subtle text-left",
-                  imageAttachments.length === 1
-                    ? "aspect-video rounded-lg"
-                    : "aspect-square rounded-md",
+                  imageAttachments.length === 1 ? "rounded-lg" : "aspect-square rounded-md",
+                  imageAttachments.length === 1 && !size ? "aspect-video" : "",
                   imageAttachments.length === 3 && index === 0 ? "row-span-2 aspect-auto" : "",
                 )}
                 aria-label={t("postAttachments.enlarge_numbered", { number: index + 1 })}
+                style={
+                  size
+                    ? {
+                        aspectRatio: `${size.width} / ${size.height}`,
+                        width: "100%",
+                        maxWidth: `${Math.round((520 * size.width) / size.height)}px`,
+                      }
+                    : undefined
+                }
               >
                 <Image
                   src={att.thumbnailUrl || att.url}
                   alt=""
                   fill
-                  sizes={imageAttachments.length === 1 ? "(max-width: 640px) 100vw, 576px" : "50vw"}
+                  sizes={
+                    imageAttachments.length === 1
+                      ? "(max-width: 640px) 100vw, 576px"
+                      : "50vw"
+                  }
                   className="object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                 />
                 <span className="absolute inset-0 grid place-items-center bg-overlay/25 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
