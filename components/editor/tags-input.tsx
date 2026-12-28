@@ -3,6 +3,7 @@
 import { Hash, X } from "lucide-react";
 import * as React from "react";
 import { Badge } from "@/components/ui/badge";
+import { MAX_TAGS_PER_POST, TAG_NAME_PATTERN } from "@/lib/backend-limits";
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -20,30 +21,23 @@ export interface TagsInputProps {
 }
 
 /**
- * Sanitizes a tag string:
- * - Trims leading # and whitespace
- * - Converts to lowercase
- * - Strips any non-alphanumeric, non-hyphen, non-underscore characters
- * - Truncates to max 32 characters
+ * Trims, drops a leading `#` and lowercases. Nothing else is rewritten: a tag
+ * the backend would refuse is reported instead of silently changed.
  */
 export function sanitizeTag(raw: string): string {
-  return raw
-    .trim()
-    .replace(/^#+/, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]/g, "")
-    .slice(0, 32);
+  return raw.trim().replace(/^#+/, "").toLowerCase();
 }
 
 export function TagsInput({
   value = [],
   onChange,
-  maxTags = 5,
+  maxTags = MAX_TAGS_PER_POST,
   disabled = false,
   className,
 }: TagsInputProps) {
   const { t } = useTranslation();
   const [inputValue, setInputValue] = React.useState("");
+  const [isInvalid, setIsInvalid] = React.useState(false);
   const [suggestions, setSuggestions] = React.useState<TagSuggestion[]>([]);
   const [isDropdownOpen, setIsDropdownOpen] = React.useState(false);
   const [_isLoading, setIsLoading] = React.useState(false);
@@ -56,6 +50,11 @@ export function TagsInput({
     if (disabled || isAtLimit) return;
     const clean = sanitizeTag(rawTag);
     if (!clean) return;
+    if (!TAG_NAME_PATTERN.test(clean)) {
+      setIsInvalid(true);
+      return;
+    }
+    setIsInvalid(false);
 
     if (!value.includes(clean)) {
       onChange([...value, clean]);
@@ -174,23 +173,33 @@ export function TagsInput({
             data-testid="tags-input-field"
             type="text"
             value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
+            onChange={(e) => {
+              setInputValue(e.target.value);
+              setIsInvalid(false);
+            }}
+            aria-invalid={isInvalid}
+            aria-describedby={isInvalid ? "tags-invalid" : undefined}
             onKeyDown={handleKeyDown}
             onFocus={() => {
               if (suggestions.length > 0) setIsDropdownOpen(true);
             }}
             placeholder={value.length === 0 ? t("editor.tags_placeholder") : ""}
             disabled={disabled}
-            maxLength={32}
             className="flex-1 min-w-[120px] bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden py-1"
           />
         )}
       </div>
 
+      {isInvalid && (
+        <p id="tags-invalid" role="alert" className="text-[11px] text-destructive">
+          {t("editor.tag_invalid")}
+        </p>
+      )}
+
       {/* Limit Warning */}
       {isAtLimit && (
         <p data-testid="tags-limit-warning" className="text-[11px] text-muted-foreground">
-          {t("editor.max_tags_warning")}
+          {t("editor.max_tags_warning", { count: maxTags })}
         </p>
       )}
 

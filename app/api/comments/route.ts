@@ -1,12 +1,13 @@
 import type { CommentNode } from "actos";
 import { type NextRequest, NextResponse } from "next/server";
 import { getServerClient } from "@/lib/actos";
+import { MAX_ATTACHMENTS } from "@/lib/backend-limits";
 import { apiErrorResponse } from "@/lib/errors";
 import { renderCommentBody, renderCommentTree } from "@/lib/render/comment-tree";
 
 export const dynamic = "force-dynamic";
 
-const MAX_COMMENT_ATTACHMENTS = 4;
+const MAX_COMMENT_ATTACHMENTS = MAX_ATTACHMENTS;
 
 /**
  * GET /api/comments?postId=...&sort=top|new&parent=...

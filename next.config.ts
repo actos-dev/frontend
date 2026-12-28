@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
-import { MAX_MULTIPART_BYTES } from "./lib/upload-limits";
+import { MAX_MULTIPART_BYTES } from "./lib/backend-limits";
 
 /**
  * Origin that serves user media (avatars, attachments), mirroring the

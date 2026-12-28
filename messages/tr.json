@@ -791,7 +791,8 @@
     "body_placeholder": "Metin (Markdown desteklenir)",
     "tags_label": "Etiketler",
     "tags_placeholder": "Etiket ekle (Enter veya virgül)",
-    "tags_hint": "En fazla 5 etiket, her biri küçük harfli ve alfasayısal.",
+    "tags_hint": "En fazla {count} etiket: küçük a-z harfleri, rakam ve tire.",
+    "tag_invalid": "En fazla 32 karakter kullanın: a-z, 0-9 ve tire; ilk karakter harf veya rakam olmalı.",
     "write_tab": "Yaz",
     "preview_tab": "Önizle",
     "preview_empty": "Önizlenecek bir içerik yok. Yaz sekmesine geçerek bir şeyler yazabilirsiniz.",
@@ -840,7 +841,7 @@
     "forbidden_desc": "Yalnızca gönderinin yazarı bu içeriği düzenleyebilir.",
     "back_to_post": "Gönderiye Dön",
     "back_to_feed": "Akışa Dön",
-    "max_tags_warning": "En fazla 5 etiket ekleyebilirsiniz.",
+    "max_tags_warning": "En fazla {count} etiket ekleyebilirsiniz.",
     "toolbar": {
       "bold": "Kalın",
       "italic": "İtalik",

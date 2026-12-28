@@ -9,6 +9,7 @@ import { MarkdownEditor } from "@/components/editor/markdown-editor";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { MAX_ATTACHMENTS } from "@/lib/backend-limits";
 import { clearDraft, createLoginRedirectUrl, getDraft, saveDraft } from "@/lib/drafts";
 import { useTranslation } from "@/lib/i18n";
 import { useSessionStore } from "@/lib/stores/session-store";
@@ -24,7 +25,7 @@ export interface CommentFormProps {
   className?: string;
 }
 
-const MAX_COMMENT_IMAGES = 4;
+const MAX_COMMENT_IMAGES = MAX_ATTACHMENTS;
 
 export function CommentForm({
   postId,

@@ -44,7 +44,11 @@ export function MobileComposeSheet() {
       for (const image of images) formData.append("files", image);
       const response = await fetch("/api/posts", { method: "POST", body: formData });
       if (!response.ok) {
-        toast.error(t("states.publishFailed"));
+        const problem = await response.json().catch(() => null);
+        // A 403 keeps the server's own reason, as on the /new page.
+        toast.error(
+          response.status === 403 && problem?.detail ? problem.detail : t("states.publishFailed"),
+        );
         return;
       }
       const result = await response.json();

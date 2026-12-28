@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { MAX_MULTIPART_BYTES } from "@/lib/upload-limits";
+import { MAX_MULTIPART_BYTES } from "@/lib/backend-limits";
 
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);

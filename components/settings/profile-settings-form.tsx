@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { DISPLAY_NAME_MAX } from "@/lib/backend-limits";
 import { useTranslation } from "@/lib/i18n";
 import { useSessionStore } from "@/lib/stores/session-store";
 
@@ -331,7 +332,7 @@ export function ProfileSettingsForm({ initialActor, section = "all" }: ProfileSe
                   data-testid="display-name-input"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  maxLength={64}
+                  maxLength={DISPLAY_NAME_MAX}
                   placeholder={t("settings.profile.display_name_placeholder")}
                 />
                 <span className="text-[11px] text-muted-foreground block text-right">
