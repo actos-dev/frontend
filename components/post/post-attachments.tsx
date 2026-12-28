@@ -3,7 +3,8 @@
 import type { Attachment } from "actos";
 import { ExternalLink, Maximize2, X } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import Link from "next/link";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,10 +19,121 @@ import { cn } from "@/lib/utils";
 export interface PostAttachmentsProps {
   attachments?: Attachment[] | null;
   thumbnailUrl?: string | null;
+  /** In lists: the images link to the post instead of opening the lightbox. */
+  href?: string;
+  linkLabel?: string;
   className?: string;
 }
 
-export function PostAttachments({ attachments, thumbnailUrl, className }: PostAttachmentsProps) {
+// The one sizing rule for attachment images: feed, post page, comments and
+// composer previews all render through this component.
+const MAX_FRAME_WIDTH = 576; // max-w-xl
+const MAX_FRAME_HEIGHT = 520;
+/** Narrower than this (long screenshots), the frame crops from the top. */
+const MIN_FRAME_RATIO = 0.5;
+const GRID_CELL_WIDTH = 282;
+
+/** Frame and `sizes` for one image, reserved from the server's dimensions. */
+function frameFor(att: Attachment, index: number, count: number) {
+  const ratio = att.width && att.height ? att.width / att.height : null;
+  const cropTop = ratio !== null && ratio < MIN_FRAME_RATIO;
+  const base = "relative block overflow-hidden border border-border bg-bg-subtle text-left";
+
+  if (count === 1) {
+    if (!att.width || ratio === null) {
+      return {
+        className: cn(base, "aspect-video w-full rounded-lg"),
+        style: undefined,
+        sizes: `(max-width: 640px) 100vw, ${MAX_FRAME_WIDTH}px`,
+        cropTop,
+      };
+    }
+    const frameRatio = Math.max(ratio, MIN_FRAME_RATIO);
+    // Never wider than the file itself, so small images are not blown up.
+    const width = Math.round(Math.min(MAX_FRAME_WIDTH, att.width, MAX_FRAME_HEIGHT * frameRatio));
+    return {
+      className: cn(base, "rounded-lg"),
+      style: {
+        aspectRatio: cropTop ? "1 / 2" : `${att.width} / ${att.height}`,
+        width: "100%",
+        maxWidth: `${width}px`,
+      },
+      sizes: `(max-width: ${width + 80}px) 100vw, ${width}px`,
+      cropTop,
+    };
+  }
+
+  const tall = count === 3 && index === 0;
+  // `object-cover` scales a wide image by its height, so it needs more pixels
+  // than the cell is wide.
+  const zoom = Math.max(1, (ratio ?? 1) * (tall ? 2 : 1));
+  return {
+    className: cn(base, "rounded-md", tall ? "row-span-2" : "aspect-square"),
+    style: undefined,
+    sizes: `(max-width: 640px) ${Math.round(50 * zoom)}vw, ${Math.round(GRID_CELL_WIDTH * zoom)}px`,
+    cropTop,
+  };
+}
+
+type Frame = Pick<ReturnType<typeof frameFor>, "className" | "style"> & { image: ReactNode };
+
+/** Lays the frames out; with `href` the whole set is one link to the post. */
+function Gallery({
+  attachments,
+  href,
+  linkLabel,
+  children,
+}: {
+  attachments: Attachment[];
+  href?: string;
+  linkLabel?: string;
+  children: (att: Attachment, index: number, frame: Frame) => ReactNode;
+}) {
+  const items = attachments.map((att, index) => {
+    const { sizes, cropTop, ...frame } = frameFor(att, index, attachments.length);
+    return children(att, index, {
+      ...frame,
+      image: (
+        <Image
+          // Never the 320px thumbnail; the optimizer resizes `url` to `sizes`.
+          src={att.url || att.thumbnailUrl}
+          alt=""
+          fill
+          sizes={sizes}
+          className={cn("object-cover", cropTop && "object-top")}
+        />
+      ),
+    });
+  });
+  const className = cn(
+    "grid max-w-xl gap-3",
+    attachments.length === 1 ? "grid-cols-1 justify-items-start" : "grid-cols-2",
+  );
+
+  return href ? (
+    <Link
+      href={href}
+      aria-label={linkLabel}
+      data-testid="attachment-link"
+      className={cn(
+        className,
+        "relative z-10 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      )}
+    >
+      {items}
+    </Link>
+  ) : (
+    <div className={className}>{items}</div>
+  );
+}
+
+export function PostAttachments({
+  attachments,
+  thumbnailUrl,
+  href,
+  linkLabel,
+  className,
+}: PostAttachmentsProps) {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const { t } = useTranslation();
 
@@ -70,60 +182,35 @@ export function PostAttachments({ attachments, thumbnailUrl, className }: PostAt
 
       {/* Attachments Grid / Single Image */}
       {!hasOnlyThumbnail && imageAttachments.length > 0 && (
-        <div
-          className={`grid gap-3 ${
-            imageAttachments.length === 1 ? "grid-cols-1 max-w-xl" : "grid-cols-2"
-          }`}
-        >
-          {imageAttachments.slice(0, 4).map((att, index) => {
-            const displayUrl = att.url || att.thumbnailUrl;
-            // A lone image keeps the server's proportions, capped at 520px tall.
-            const size =
-              imageAttachments.length === 1 && att.width && att.height
-                ? { width: att.width, height: att.height }
-                : null;
-
-            return (
+        <Gallery attachments={imageAttachments.slice(0, 4)} href={href} linkLabel={linkLabel}>
+          {(att, index, frame) =>
+            href ? (
+              <div
+                key={att.id || index}
+                data-testid="attachment-item"
+                className={frame.className}
+                style={frame.style}
+              >
+                {frame.image}
+              </div>
+            ) : (
               <button
                 type="button"
                 key={att.id || index}
                 data-testid="attachment-item"
-                onClick={() => setSelectedImage(displayUrl)}
-                className={cn(
-                  "group relative overflow-hidden border border-border bg-bg-subtle text-left",
-                  imageAttachments.length === 1 ? "rounded-lg" : "aspect-square rounded-md",
-                  imageAttachments.length === 1 && !size ? "aspect-video" : "",
-                  imageAttachments.length === 3 && index === 0 ? "row-span-2 aspect-auto" : "",
-                )}
+                onClick={() => setSelectedImage(att.url || att.thumbnailUrl)}
+                className={cn(frame.className, "group")}
+                style={frame.style}
                 aria-label={t("postAttachments.enlarge_numbered", { number: index + 1 })}
-                style={
-                  size
-                    ? {
-                        aspectRatio: `${size.width} / ${size.height}`,
-                        width: "100%",
-                        maxWidth: `${Math.round((520 * size.width) / size.height)}px`,
-                      }
-                    : undefined
-                }
               >
-                <Image
-                  src={displayUrl}
-                  alt=""
-                  fill
-                  sizes={
-                    imageAttachments.length === 1
-                      ? "(max-width: 640px) 100vw, 576px"
-                      : "(max-width: 640px) 50vw, 384px"
-                  }
-                  className="object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-                />
+                {frame.image}
                 <span className="absolute inset-0 grid place-items-center bg-overlay/25 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                   <Maximize2 className="h-5 w-5 text-white" />
                 </span>
               </button>
-            );
-          })}
-        </div>
+            )
+          }
+        </Gallery>
       )}
 
       {/* Lightbox / Modal */}
@@ -131,7 +218,7 @@ export function PostAttachments({ attachments, thumbnailUrl, className }: PostAt
         open={Boolean(selectedImage)}
         onOpenChange={(open) => !open && setSelectedImage(null)}
       >
-        <DialogContent className="max-w-5xl border-border bg-background p-3">
+        <DialogContent className="max-w-5xl border-border bg-background p-3 pt-11">
           <div className="sr-only">
             <DialogTitle>{t("postAttachments.preview_title")}</DialogTitle>
             <DialogDescription>{t("postAttachments.preview_description")}</DialogDescription>

@@ -221,7 +221,9 @@
     "edited_at": "Edited: {date}",
     "comments_short": "comments",
     "more_actions": "More actions",
-    "open_post": "Open post: {title}"
+    "open_post": "Open post: {title}",
+    "open_post_images": "Open post: {title} (images: {count})",
+    "image_count": "Images: {count}"
   },
   "postAttachments": {
     "label": "Post images",

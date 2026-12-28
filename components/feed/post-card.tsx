@@ -1,13 +1,13 @@
 "use client";
 
 import type { Post } from "actos";
-import { ArrowDown, ArrowUp, Bookmark, MessageSquare, Share2 } from "lucide-react";
-import Image from "next/image";
+import { ArrowDown, ArrowUp, Bookmark, ImageIcon, MessageSquare, Share2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ActorHoverCard } from "@/components/actor/actor-hover-card";
 import { PostRowMenu } from "@/components/feed/post-row-menu";
 import { CrossPostCard } from "@/components/post/cross-post-card";
+import { PostAttachments } from "@/components/post/post-attachments";
 import { UnavailablePost } from "@/components/post/unavailable-post";
 import { ActorAvatar } from "@/components/ui/avatar";
 import { ActorBadge, type ActorType } from "@/components/ui/badge";
@@ -79,10 +79,9 @@ export function PostCard({
   const isAuthor = Boolean(user && (user.id === author?.id || user.username === author?.username));
   const postHref = `/posts/${post.id}/${slugify(post.title || "post")}`;
   const relativeTime = formatRelativeTime(post.createdAt, locale);
-  const bodyExcerpt = excerpt(post.body, 220);
-  // Feed list DTOs currently omit attachments. Only render a thumbnail when the
-  // list item itself includes one; do not fetch post details per row.
-  const thumbnailUrl = post.attachments?.[0]?.thumbnailUrl || post.attachments?.[0]?.url || null;
+  // Long enough that CSS line clamping, not this cap, ends the preview.
+  const bodyExcerpt = excerpt(post.body, 320, { title: post.title, format: post.bodyFormat });
+  const imageCount = post.attachments?.length ?? 0;
   const isCompact = density === "compact";
 
   const loginForCurrentPage = () => {
@@ -164,9 +163,9 @@ export function PostCard({
       data-post-href={postHref}
       data-density={density}
       className={cn(
-        "group relative grid grid-cols-[36px_minmax(0,1fr)_auto] items-start gap-x-3 border-b border-border px-3 py-3 transition-colors hover:bg-bg-subtle/60 sm:gap-x-4 sm:px-4 sm:py-3.5",
+        "group relative grid grid-cols-[36px_minmax(0,1fr)] items-start gap-x-3 border-b border-border px-3 py-3 transition-colors hover:bg-bg-subtle/60 sm:gap-x-4 sm:px-4 sm:py-3.5",
         isCompact &&
-          "min-h-14 grid-cols-[76px_minmax(0,1fr)_auto] gap-x-2 px-2.5 py-2 sm:gap-x-3 sm:px-3 sm:py-2.5",
+          "min-h-14 grid-cols-[76px_minmax(0,1fr)] gap-x-2 px-2.5 py-2 sm:gap-x-3 sm:px-3 sm:py-2.5",
         className,
       )}
     >
@@ -316,15 +315,36 @@ export function PostCard({
               </Link>
             </h2>
 
+            {isCompact && imageCount > 0 && (
+              <span className="order-1 inline-flex items-center gap-1 font-mono text-[10px] text-fg-subtle">
+                <ImageIcon aria-hidden="true" className="h-3 w-3" />
+                <span aria-hidden="true">{imageCount}</span>
+                <span className="sr-only">{t("postCard.image_count", { count: imageCount })}</span>
+              </span>
+            )}
+
             {bodyExcerpt && (
               <p
                 className={cn(
-                  "mt-1 line-clamp-2 text-xs leading-snug text-fg-muted",
+                  "mt-1.5 break-words text-sm leading-relaxed text-fg-muted",
+                  imageCount > 0 ? "line-clamp-2" : "line-clamp-3",
                   isCompact && "hidden",
                 )}
               >
                 <Highlight text={bodyExcerpt} query={highlightQuery} />
               </p>
+            )}
+
+            {!isCompact && (
+              <PostAttachments
+                attachments={post.attachments}
+                href={postHref}
+                linkLabel={t("postCard.open_post_images", {
+                  title: post.title || t("postCard.untitled"),
+                  count: imageCount,
+                })}
+                className="pb-0"
+              />
             )}
           </>
         )}
@@ -391,22 +411,6 @@ export function PostCard({
           )}
         </div>
       </div>
-
-      {thumbnailUrl && !isCompact && (
-        <Link
-          href={postHref}
-          aria-label={t("postCard.open_post", { title: post.title || t("postCard.untitled") })}
-          className="relative z-10 col-start-3 row-span-2 mt-1 hidden h-[54px] w-[70px] overflow-hidden border border-border bg-bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:block"
-        >
-          <Image
-            src={thumbnailUrl}
-            alt=""
-            width={70}
-            height={54}
-            className="h-full w-full object-cover"
-          />
-        </Link>
-      )}
     </article>
   );
 }

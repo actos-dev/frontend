@@ -221,7 +221,9 @@
     "edited_at": "Düzenlendi: {date}",
     "comments_short": "yorum",
     "more_actions": "Diğer işlemler",
-    "open_post": "Gönderiyi aç: {title}"
+    "open_post": "Gönderiyi aç: {title}",
+    "open_post_images": "Gönderiyi aç: {title} (görsel: {count})",
+    "image_count": "Görsel: {count}"
   },
   "postAttachments": {
     "label": "Gönderi görselleri",
