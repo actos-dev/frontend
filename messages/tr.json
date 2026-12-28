@@ -213,6 +213,8 @@
     "downvote": "Aşağı oy ver",
     "profile": "{name} profili",
     "comment_count": "{count} yorum",
+    "view_count": "{count} görüntülenme",
+    "view_one": "1 görüntülenme",
     "remove_saved": "Kaydedilenlerden çıkar",
     "save_post": "Gönderiyi kaydet",
     "share": "Paylaş",

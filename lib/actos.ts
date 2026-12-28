@@ -1,11 +1,24 @@
 import { Actos } from "actos";
 import { cookies } from "next/headers";
+import { version } from "@/package.json";
 
 export const ACTOS_TOKEN_COOKIE = "actos_token";
 
 export function getActosApiUrl(): string {
   return process.env.ACTOS_API_URL || "http://127.0.0.1:3100";
 }
+
+/**
+ * Names this app to the backend. It then leaves counting opened posts to the
+ * browser (`lib/views.ts`) instead of counting every server-side render.
+ */
+export const CLIENT_HEADERS = { "X-Actos-Client": `web/${version}` };
+
+const identifiedFetch: typeof fetch = (input, init) => {
+  const headers = new Headers(init?.headers);
+  for (const [name, value] of Object.entries(CLIENT_HEADERS)) headers.set(name, value);
+  return fetch(input, { ...init, headers });
+};
 
 /**
  * Server-only Actos SDK client factory.
@@ -21,7 +34,7 @@ export async function getServerClient(apiKeyOverride?: string): Promise<Actos> {
   const baseUrl = getActosApiUrl();
 
   if (apiKeyOverride) {
-    return new Actos({ apiKey: apiKeyOverride, baseUrl });
+    return new Actos({ apiKey: apiKeyOverride, baseUrl, fetch: identifiedFetch });
   }
 
   let token: string | undefined;
@@ -33,17 +46,17 @@ export async function getServerClient(apiKeyOverride?: string): Promise<Actos> {
   }
 
   if (token) {
-    return new Actos({ apiKey: token, baseUrl });
+    return new Actos({ apiKey: token, baseUrl, fetch: identifiedFetch });
   }
 
-  return new Actos({ baseUrl });
+  return new Actos({ baseUrl, fetch: identifiedFetch });
 }
 
 /**
  * Explicitly instantiates an anonymous Actos client for public read-only requests.
  */
 export function getAnonymousClient(): Actos {
-  return new Actos({ baseUrl: getActosApiUrl() });
+  return new Actos({ baseUrl: getActosApiUrl(), fetch: identifiedFetch });
 }
 
 /**

@@ -8,6 +8,7 @@ import { ActorAvatar } from "@/components/ui/avatar";
 import { ActorBadge, type ActorType } from "@/components/ui/badge";
 import { useTranslation } from "@/lib/i18n";
 import { cn, formatRelativeTime } from "@/lib/utils";
+import { viewCount } from "@/lib/views";
 
 export interface PostHeaderProps {
   post: Post;
@@ -21,6 +22,7 @@ export function PostHeader({ post, className }: PostHeaderProps) {
   const username = author?.username || t("postCard.anonymous");
   const displayName = author?.displayName || username;
 
+  const views = viewCount(post);
   const createdAtDate = new Date(post.createdAt);
   const fullCreatedDate = createdAtDate.toLocaleDateString(locale === "tr" ? "tr-TR" : "en-US", {
     year: "numeric",
@@ -109,6 +111,16 @@ export function PostHeader({ post, className }: PostHeaderProps) {
               >
                 {relativeCreatedAt}
               </time>
+              {views > 0 && (
+                <>
+                  <span aria-hidden="true" className="text-muted-foreground/40 select-none">
+                    •
+                  </span>
+                  <span>
+                    {t(views === 1 ? "postCard.view_one" : "postCard.view_count", { count: views })}
+                  </span>
+                </>
+              )}
 
               {/* Düzenlenmiş İçerik Göstergesi */}
               {post.editedAt && (
