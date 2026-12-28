@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { MAX_MULTIPART_BYTES } from "./lib/upload-limits";
 
 /**
  * Origin that serves user media (avatars, attachments), mirroring the
@@ -42,7 +43,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The compiler API avoids a Node 26 child-process stdout regression in
   // Next's TypeScript CLI path; the explicit `pnpm typecheck` gate remains.
-  experimental: { useTypeScriptCli: false },
+  experimental: {
+    useTypeScriptCli: false,
+    // Because `proxy.ts` exists, Next buffers request bodies and silently cuts
+    // them at 10 MB by default, which breaks multi-photo uploads.
+    proxyClientMaxBodySize: MAX_MULTIPART_BYTES,
+  },
   outputFileTracingRoot: path.resolve(import.meta.dirname, ".."),
   // `lib/legal.ts` reads `content/legal/*.txt` at request time; nft cannot
   // see through the dynamic filename, so the legal routes declare the
