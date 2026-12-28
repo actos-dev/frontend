@@ -794,8 +794,10 @@ Add `app/global-error.tsx`, which is missing today.
   handle in mono, relative time (absolute on hover).
 - **Title:** Newsreader 20.
 - **Excerpt:** 2 lines from `excerpt()`.
-- **Thumbnail:** 96×72 on the right when the post has images. This needs
-  `attachments` in list responses: today lists return `null`, see B-04.
+- **Preview:** title, a plain-text excerpt (3 lines, 2 when there are images),
+  then the post's images at content width, capped at 520px tall. All images
+  render through `PostAttachments`. Compact density shows the title and an
+  image count only.
 - **Action row:** muted text buttons, and a `···` menu with Report, plus Edit
   and Delete for the author and mod actions for capable viewers.
 - **The whole row is a link target** with proper nested-interactive handling.

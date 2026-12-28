@@ -9,6 +9,7 @@ import { TagsInput } from "@/components/editor/tags-input";
 import { PostAttachments } from "@/components/post/post-attachments";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { MAX_TAGS_PER_POST } from "@/lib/backend-limits";
 import { useTranslation } from "@/lib/i18n";
 
 export interface PostComposerFieldsProps {
@@ -107,7 +108,7 @@ export function PostComposerFields({
       <div className="space-y-2">
         <div className="text-sm font-semibold text-foreground">{t("editor.tags_label")}</div>
         {canEditTags && onTagsChange ? (
-          <TagsInput value={tags} onChange={onTagsChange} maxTags={5} disabled={disabled} />
+          <TagsInput value={tags} onChange={onTagsChange} disabled={disabled} />
         ) : (
           <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-surface-1 px-3 py-2">
             {tags.length > 0 ? (
@@ -123,7 +124,9 @@ export function PostComposerFields({
           </div>
         )}
         <p className="text-[11px] text-muted-foreground">
-          {canEditTags ? t("editor.tags_hint") : t("editor.tags_read_only")}
+          {canEditTags
+            ? t("editor.tags_hint", { count: MAX_TAGS_PER_POST })
+            : t("editor.tags_read_only")}
         </p>
       </div>
     </div>

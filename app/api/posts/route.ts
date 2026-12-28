@@ -9,8 +9,7 @@ function sanitizeTags(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .map((t: unknown) => (typeof t === "string" ? t.trim().toLowerCase() : ""))
-    .filter(Boolean)
-    .slice(0, 5);
+    .filter(Boolean);
 }
 
 /**
@@ -66,7 +65,12 @@ export async function POST(req: NextRequest) {
         try {
           tags = sanitizeTags(JSON.parse(tagsField));
         } catch {
-          // Malformed tags payload: fall back to no tags
+          // Publishing without the tags would drop them silently.
+          return apiErrorResponse({
+            status: 400,
+            code: "VALIDATION_FAILED",
+            detail: "Tags must be a JSON array of strings",
+          });
         }
       }
 

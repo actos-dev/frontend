@@ -297,10 +297,37 @@ describe("Faz 10 — Post Editörü Test Paketi", () => {
   // 2. Etiket Girişi ve Otomatik Tamamlama Testleri
   // =========================================================================
   describe("2. Etiket Girişi ve Otomatik Tamamlama (components/editor/tags-input.tsx)", () => {
-    it("etiketleri küçük harfe dönüştürmeli, geçersiz karakterleri ve baştaki # işaretini temizlemelidir", () => {
+    it("etiketleri küçük harfe dönüştürmeli, # işaretini atmalı ve karakterleri sessizce silmemelidir", () => {
       expect(sanitizeTag("#RUST")).toBe("rust");
-      expect(sanitizeTag("  #Postgre-SQL!_123  ")).toBe("postgre-sql_123");
-      expect(sanitizeTag("a".repeat(40))).toHaveLength(32);
+      expect(sanitizeTag("  #Postgre-SQL!_123  ")).toBe("postgre-sql!_123");
+      expect(sanitizeTag("a".repeat(40))).toHaveLength(40);
+    });
+
+    it("backend'in reddedeceği etiketi eklememeli ve uyarmalıdır", () => {
+      const handleChange = vi.fn();
+      render(<TagsInput value={[]} onChange={handleChange} />);
+      const input = screen.getByTestId("tags-input-field");
+
+      for (const refused of ["snake_case", "-leading", "c++", "yazılım", "a".repeat(33)]) {
+        fireEvent.change(input, { target: { value: refused } });
+        fireEvent.keyDown(input, { key: "Enter" });
+        expect(screen.getByRole("alert")).toBeInTheDocument();
+        expect(input).toHaveValue(refused);
+      }
+      expect(handleChange).not.toHaveBeenCalled();
+
+      fireEvent.change(input, { target: { value: "1-ok" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(handleChange).toHaveBeenCalledWith(["1-ok"]);
+    });
+
+    it("backend sınırı olan 10 etikete kadar izin vermelidir", () => {
+      const tags = Array.from({ length: 9 }, (_, i) => `t${i}`);
+      const { rerender } = render(<TagsInput value={tags} onChange={vi.fn()} />);
+      expect(screen.getByTestId("tags-input-field")).toBeInTheDocument();
+
+      rerender(<TagsInput value={[...tags, "t9"]} onChange={vi.fn()} />);
+      expect(screen.queryByTestId("tags-input-field")).not.toBeInTheDocument();
     });
 
     it("Enter ve virgül tuşlarıyla etiket eklemeli ve (x) butonuyla silebilmelidir", () => {

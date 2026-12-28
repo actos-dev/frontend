@@ -189,4 +189,39 @@ describe("registration page", () => {
       expect(screen.getByRole("alert").textContent).toContain("at least 18 years old");
     });
   });
+
+  it("limits the onboarding display name to what the backend accepts", async () => {
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => {
+      const body = url.includes("/api/register/availability")
+        ? { ok: true, available: true }
+        : {
+            ok: true,
+            apiKey: "ak_test_123",
+            actor: { id: "a_1", username: "valid_user" },
+            user: { id: "a_1", username: "valid_user" },
+            recoveryCodes: Array.from({ length: 10 }, () => "rc-code"),
+            items: [],
+          };
+      return { ok: true, status: 200, headers: new Headers(), json: async () => body };
+    }) as typeof fetch;
+
+    render(<RegisterPage />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "valid_user" } });
+    fireEvent.click(screen.getAllByRole("radio")[0]);
+    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    const saved = await screen.findByRole("button", { name: /Stored My Codes/ });
+    fireEvent.click(saved);
+    fireEvent.click(saved);
+    fireEvent.change(await screen.findByRole("textbox"), { target: { value: "rc-code" } });
+    fireEvent.submit(screen.getByRole("textbox").closest("form") as HTMLFormElement);
+
+    await waitFor(() => {
+      expect(document.getElementById("onboarding-display-name")).not.toBeNull();
+    });
+    expect(document.getElementById("onboarding-display-name")?.getAttribute("maxlength")).toBe(
+      "64",
+    );
+  });
 });

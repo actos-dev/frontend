@@ -3,6 +3,7 @@
 import { AlertCircle, ArrowLeft, ArrowRight, ImageIcon, UploadCloud, X } from "lucide-react";
 import Image from "next/image";
 import * as React from "react";
+import { MAX_ATTACHMENTS, MAX_UPLOAD_BYTES } from "@/lib/backend-limits";
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -14,10 +15,9 @@ export const IMAGE_LIMIT_USER_MESSAGE = getImageLimitUserMessage();
 
 export const SUPPORTED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
-// Matches the backend's default MAX_UPLOAD_BYTES (8 MiB per image).
-export const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024;
+export const MAX_FILE_SIZE_BYTES = MAX_UPLOAD_BYTES;
 
-export const MAX_ATTACHMENTS = 4;
+export { MAX_ATTACHMENTS };
 
 export interface ImageUploaderProps {
   /** Images staged to be sent alongside the post/comment on submit. */

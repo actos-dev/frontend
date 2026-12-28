@@ -1,0 +1,23 @@
+/**
+ * Backend rules the web has to know before a request is sent. Neither the API
+ * nor the SDK exposes them, so they are mirrored here, once. Paths are in
+ * actos-dev/backend; change these together with their sources.
+ */
+
+/** `crates/actos-core/src/content.rs`: `MAX_TAGS_PER_POST`. */
+export const MAX_TAGS_PER_POST = 10;
+
+/** `crates/actos-core/src/text.rs`: `validate_tag_name`, `TAG_NAME_MAX`. */
+export const TAG_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
+
+/** `crates/actos-core/src/text.rs`: `DISPLAY_NAME_MAX`. */
+export const DISPLAY_NAME_MAX = 64;
+
+/** `crates/actos-core/src/attachment.rs`: `MAX_ATTACHMENTS_PER_CONTENT`. */
+export const MAX_ATTACHMENTS = 4;
+
+/** `crates/actos-core/src/config.rs`: default `MAX_UPLOAD_BYTES`, per file. */
+export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+
+/** `crates/actos-api/src/routes/posts.rs`: `CREATE_CONTENT_BODY_LIMIT`. */
+export const MAX_MULTIPART_BYTES = 34 * 1024 * 1024;

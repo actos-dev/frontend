@@ -6,7 +6,6 @@ import { stripInvisibleAndBidi } from "./text-sanitize";
 interface MinimalNode {
   type: string;
   value?: string;
-  alt?: string | null;
   children?: MinimalNode[];
 }
 
@@ -21,7 +20,8 @@ const LEAF_BLOCKS = new Set(["paragraph", "heading", "listItem", "tableCell"]);
 // instead of escaping it, so it must not reach the excerpt either. Fenced
 // code is skipped for a different reason: a description that opens with a
 // dump of someone's SQL tells a reader nothing about the post.
-const SKIPPED = new Set(["html", "code"]);
+// Images are dropped too: the card shows them, and alt text reads as noise.
+const SKIPPED = new Set(["html", "code", "image", "imageReference"]);
 
 /**
  * Text of one leaf block, skipping raw HTML.
@@ -31,9 +31,6 @@ const SKIPPED = new Set(["html", "code"]);
  */
 function textOf(node: MinimalNode): string {
   if (SKIPPED.has(node.type)) return "";
-  if (node.type === "image") {
-    return typeof node.alt === "string" ? node.alt : "";
-  }
   if (typeof node.value === "string") return node.value;
   if (Array.isArray(node.children)) return node.children.map(textOf).join("");
   return "";
@@ -61,14 +58,26 @@ function collect(node: MinimalNode, chunks: string[]): void {
  * rows (`| --- |`) aren't syntax it recognized, so they showed up verbatim
  * in feed cards.
  */
-export function excerpt(markdown: string | null | undefined, maxChars = 220): string {
+export function excerpt(
+  markdown: string | null | undefined,
+  maxChars = 220,
+  { title, format }: { title?: string | null; format?: string | null } = {},
+): string {
   if (!markdown?.trim()) return "";
 
   const cleaned = stripInvisibleAndBidi(markdown);
-  const tree = unified().use(remarkParse).use(remarkGfm).parse(cleaned);
-
   const chunks: string[] = [];
-  collect(tree as unknown as MinimalNode, chunks);
+  if (format === "plain") {
+    // `body_format: plain` is shown literally, so nothing in it is syntax.
+    chunks.push(...cleaned.split("\n"));
+  } else {
+    const tree = unified().use(remarkParse).use(remarkGfm).parse(cleaned);
+    collect(tree as unknown as MinimalNode, chunks);
+  }
+
+  // A body that opens by repeating its title would show it twice on a card.
+  const fold = (value: string) => value.replace(/\s+/g, " ").trim().toLocaleLowerCase();
+  if (title && chunks[0] && fold(chunks[0]) === fold(title)) chunks.shift();
 
   const text = chunks.join(" ").replace(/\s+/g, " ").trim();
   if (text.length <= maxChars) return text;

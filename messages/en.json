@@ -221,7 +221,9 @@
     "edited_at": "Edited: {date}",
     "comments_short": "comments",
     "more_actions": "More actions",
-    "open_post": "Open post: {title}"
+    "open_post": "Open post: {title}",
+    "open_post_images": "Open post: {title} (images: {count})",
+    "image_count": "Images: {count}"
   },
   "postAttachments": {
     "label": "Post images",
@@ -789,7 +791,8 @@
     "body_placeholder": "Text (markdown supported)",
     "tags_label": "Tags",
     "tags_placeholder": "Add tag (press Enter or comma)",
-    "tags_hint": "Up to 5 tags, lowercase and alphanumeric.",
+    "tags_hint": "Up to {count} tags: lowercase letters a-z, digits and hyphens.",
+    "tag_invalid": "Use up to 32 characters: a-z, 0-9 and hyphens, starting with a letter or digit.",
     "write_tab": "Write",
     "preview_tab": "Preview",
     "preview_empty": "Nothing to preview yet. Switch to Write to craft your post.",
@@ -838,7 +841,7 @@
     "forbidden_desc": "Only the author of this post has permission to edit it.",
     "back_to_post": "Back to Post",
     "back_to_feed": "Back to Feed",
-    "max_tags_warning": "You can add at most 5 tags.",
+    "max_tags_warning": "You can add at most {count} tags.",
     "toolbar": {
       "bold": "Bold",
       "italic": "Italic",

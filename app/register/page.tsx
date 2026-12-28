@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { DISPLAY_NAME_MAX } from "@/lib/backend-limits";
 import { useTranslation } from "@/lib/i18n";
 import { downloadRecoveryFile, generateRecoveryFileContent } from "@/lib/recovery-file";
 import { useSessionStore } from "@/lib/stores/session-store";
@@ -921,7 +922,7 @@ function RegisterWizard() {
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
                 placeholder={t("auth.register.display_name_placeholder")}
-                maxLength={80}
+                maxLength={DISPLAY_NAME_MAX}
               />
             </div>
 
