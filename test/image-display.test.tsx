@@ -33,4 +33,14 @@ describe("attachment display", () => {
 
     expect(screen.getByTestId("attachment-item").className).toContain("aspect-video");
   });
+
+  it("does not upscale the 320px thumbnail on the post page or in comments", () => {
+    render(
+      <PostAttachments attachments={[attachment("a", 1536, 2048), attachment("b", 2048, 1536)]} />,
+    );
+
+    for (const image of document.querySelectorAll("img")) {
+      expect(image.getAttribute("src")).not.toContain(".thumb.");
+    }
+  });
 });

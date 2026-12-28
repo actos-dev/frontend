@@ -52,7 +52,7 @@ test("previews a notification reply and opens its permalink", async ({
   await expect(page.getByText("A previewable reply from the inbox.")).toBeVisible();
   await expect(page.getByTestId("attachment-item").locator("img")).toHaveAttribute(
     "src",
-    /apple-touch-icon/,
+    /favicon/,
   );
 
   const reload = await page.reload();

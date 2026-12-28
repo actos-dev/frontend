@@ -107,13 +107,13 @@ export function PostAttachments({ attachments, thumbnailUrl, className }: PostAt
                 }
               >
                 <Image
-                  src={att.thumbnailUrl || att.url}
+                  src={displayUrl}
                   alt=""
                   fill
                   sizes={
                     imageAttachments.length === 1
                       ? "(max-width: 640px) 100vw, 576px"
-                      : "50vw"
+                      : "(max-width: 640px) 50vw, 384px"
                   }
                   className="object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                 />
