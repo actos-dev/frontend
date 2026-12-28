@@ -19,6 +19,7 @@ import { useContentInteraction } from "@/lib/query/mutations";
 import { excerpt } from "@/lib/render/excerpt";
 import { type SessionUser, useSessionStore } from "@/lib/stores/session-store";
 import { cn, formatRelativeTime, slugify } from "@/lib/utils";
+import { useSeenPost, viewCount } from "@/lib/views";
 
 export interface PostCardProps {
   post: Post;
@@ -83,6 +84,8 @@ export function PostCard({
   const bodyExcerpt = excerpt(post.body, 320, { title: post.title, format: post.bodyFormat });
   const imageCount = post.attachments?.length ?? 0;
   const isCompact = density === "compact";
+  const views = viewCount(post);
+  const seenRef = useSeenPost(post.id);
 
   const loginForCurrentPage = () => {
     const currentPath =
@@ -158,6 +161,7 @@ export function PostCard({
 
   return (
     <article
+      ref={seenRef}
       data-testid="post-card"
       data-post-id={post.id}
       data-post-href={postHref}
@@ -363,6 +367,11 @@ export function PostCard({
             <MessageSquare aria-hidden="true" className="h-3.5 w-3.5" />
             <span className="font-mono tabular-nums">{post.commentCount ?? 0}</span>
           </Link>
+          {views > 0 && (
+            <span>
+              {t(views === 1 ? "postCard.view_one" : "postCard.view_count", { count: views })}
+            </span>
+          )}
           <button
             type="button"
             data-testid="post-save-btn"

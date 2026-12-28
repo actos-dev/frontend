@@ -10,6 +10,7 @@ import { PostActions } from "@/components/post/post-actions";
 import { PostAttachments } from "@/components/post/post-attachments";
 import { PostContent } from "@/components/post/post-content";
 import { PostHeader } from "@/components/post/post-header";
+import { ReportOpen } from "@/components/post/report-open";
 import { PostJsonLd } from "@/components/seo/post-json-ld";
 import { ErrorStateRetry } from "@/components/ui/error-state-retry";
 import { Gone } from "@/components/ui/gone";
@@ -343,6 +344,7 @@ export default async function PostDetailPage(props: PostPageProps) {
         </div>
 
         {/* 1. Yazar Başlığı (Plan §7.3 Glif + Etiket ve Düzenleme Göstergesi) */}
+        <ReportOpen postId={post.id} />
         <PostHeader post={post} />
 
         {/* 2. Editorial title and body (rendered by lib/render) */}
