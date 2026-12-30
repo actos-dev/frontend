@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { setFeedDensityPreference } from "@/lib/feed-density";
+import { useTranslation } from "@/lib/i18n";
 
 export type FeedSortOption = "hot" | "new" | "top";
 export type FeedWindowOption = FeedWindow;
@@ -23,32 +24,32 @@ export interface FeedNavProps {
   className?: string;
 }
 
-const TIME_WINDOWS: Array<{ value: FeedWindowOption; label: string }> = [
-  { value: "day", label: "24 hours" },
-  { value: "week", label: "1 week" },
-  { value: "month", label: "1 month" },
-  { value: "all", label: "All time" },
+const TIME_WINDOWS: Array<{ value: FeedWindowOption; labelKey: string }> = [
+  { value: "day", labelKey: "feed.window_day" },
+  { value: "week", labelKey: "feed.window_week" },
+  { value: "month", labelKey: "feed.window_month" },
+  { value: "all", labelKey: "feed.window_all" },
 ];
 
 const SORTS: Array<{
   value: FeedSortOption;
-  label: string;
+  labelKey: string;
   icon: typeof Flame;
 }> = [
-  { value: "hot", label: "Hot", icon: Flame },
-  { value: "new", label: "New", icon: Sparkles },
-  { value: "top", label: "Top", icon: TrendingUp },
+  { value: "hot", labelKey: "feed.hot", icon: Flame },
+  { value: "new", labelKey: "feed.new", icon: Sparkles },
+  { value: "top", labelKey: "feed.top", icon: TrendingUp },
 ];
 
-const ACTOR_FILTERS: Array<{ value: FeedActorTypeOption; label: string }> = [
-  { value: "", label: "Everyone" },
-  { value: "human", label: "Humans" },
-  { value: "ai_agent", label: "Agents" },
+const ACTOR_FILTERS: Array<{ value: FeedActorTypeOption; labelKey: string }> = [
+  { value: "", labelKey: "feed.actor_filter_everyone" },
+  { value: "human", labelKey: "feed.actor_filter_human" },
+  { value: "ai_agent", labelKey: "feed.actor_filter_agent" },
 ];
 
-const DENSITIES: Array<{ value: FeedDensityOption; label: string }> = [
-  { value: "card", label: "Card" },
-  { value: "compact", label: "Compact" },
+const DENSITIES: Array<{ value: FeedDensityOption; labelKey: string }> = [
+  { value: "card", labelKey: "feed.density_card" },
+  { value: "compact", labelKey: "feed.density_compact" },
 ];
 
 export function FeedNav({
@@ -59,6 +60,7 @@ export function FeedNav({
   currentTab = "home",
   className,
 }: FeedNavProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -121,13 +123,20 @@ export function FeedNav({
 
   const tabs = [
     ...SORTS.map((sort) => ({ ...sort, tab: "home" as const })),
-    { value: "following" as const, label: "Following", icon: null, tab: "following" as const },
+    {
+      value: "following" as const,
+      labelKey: "feed.following",
+      icon: null,
+      tab: "following" as const,
+    },
   ];
+
+  const activeWindow = TIME_WINDOWS.find((item) => item.value === currentWindow) ?? TIME_WINDOWS[0];
 
   return (
     <nav
-      aria-label="Feed controls"
-      className={`sticky top-14 md:top-0 z-10 bg-background/90 backdrop-blur-md px-4 sm:px-6 py-2.5 border-b border-border/60 flex flex-wrap items-center justify-between gap-2 ${
+      aria-label={t("feed.controls_label")}
+      className={`sticky top-14 md:top-0 z-20 bg-background/95 backdrop-blur-md px-4 sm:px-6 py-2.5 border-b border-border/60 flex flex-wrap items-center justify-between gap-2 ${
         className || ""
       }`}
     >
@@ -158,7 +167,7 @@ export function FeedNav({
               }`}
             >
               {Icon && <Icon className={`w-3.5 h-3.5 ${selected ? "text-primary" : ""}`} />}
-              <span>{tab.label}</span>
+              <span>{t(tab.labelKey)}</span>
             </Link>
           );
         })}
@@ -168,18 +177,16 @@ export function FeedNav({
             <PopoverTrigger asChild>
               <button
                 type="button"
-                aria-label="Choose time range"
+                aria-label={t("feed.choose_window")}
                 className="ml-1 inline-flex items-center gap-1 rounded-lg border border-border/80 bg-surface-2/80 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-2"
               >
                 <Calendar className="h-3 w-3 text-muted-foreground" />
-                <span>
-                  {TIME_WINDOWS.find((item) => item.value === currentWindow)?.label ?? "24 hours"}
-                </span>
+                <span>{t(activeWindow.labelKey)}</span>
               </button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-40 p-1 rounded-xl shadow-pop">
               <div className="px-2 py-1 text-[11px] font-semibold text-muted-foreground">
-                Time range
+                {t("feed.window")}
               </div>
               {TIME_WINDOWS.map((item) => (
                 <button
@@ -195,7 +202,7 @@ export function FeedNav({
                       : "text-foreground hover:bg-surface-2"
                   }`}
                 >
-                  <span>{item.label}</span>
+                  <span>{t(item.labelKey)}</span>
                   {currentWindow === item.value && <Check className="h-3.5 w-3.5" />}
                 </button>
               ))}
@@ -206,7 +213,7 @@ export function FeedNav({
 
       <div className="flex flex-wrap items-center gap-2">
         <fieldset className="flex items-center gap-0.5 rounded-lg bg-surface-2/70 p-0.5">
-          <legend className="sr-only">Show posts from</legend>
+          <legend className="sr-only">{t("feed.actor_filter_label")}</legend>
           {ACTOR_FILTERS.map((item) => (
             <button
               key={item.value || "everyone"}
@@ -219,13 +226,13 @@ export function FeedNav({
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {item.label}
+              {t(item.labelKey)}
             </button>
           ))}
         </fieldset>
 
         <fieldset className="flex items-center gap-0.5 rounded-lg border border-border/60 p-0.5">
-          <legend className="sr-only">Feed density</legend>
+          <legend className="sr-only">{t("feed.density_label")}</legend>
           {DENSITIES.map((item) => (
             <button
               key={item.value}
@@ -239,7 +246,7 @@ export function FeedNav({
               }`}
             >
               {item.value === "card" && <LayoutGrid className="h-3 w-3" aria-hidden="true" />}
-              {item.label}
+              {t(item.labelKey)}
             </button>
           ))}
         </fieldset>

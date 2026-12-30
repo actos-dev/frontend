@@ -56,4 +56,29 @@ describe("publishing rules stay the backend's", () => {
     await waitFor(() => expect(error).toHaveBeenCalledWith("You are banned from this community"));
     vi.unstubAllGlobals();
   });
+
+  it("marks invalid draft tags on open and blocks publish without stripping them", async () => {
+    error.mockClear();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    useEditorDraftStore.getState().setTitle("Draft title");
+    useEditorDraftStore.getState().setBody("Draft body");
+    useEditorDraftStore.getState().setTags(["valid-tag", "snake_case"]);
+
+    render(<MobileComposeSheet />);
+    fireEvent.click(screen.getByTestId("mobile-compose-trigger"));
+
+    const invalidBadge = await screen.findByTestId("tag-badge-snake_case");
+    expect(invalidBadge.getAttribute("data-invalid")).toBe("true");
+    expect(screen.getByTestId("tag-badge-valid-tag").getAttribute("data-invalid")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("snake_case");
+
+    fireEvent.submit(screen.getByTestId("mobile-compose-form"));
+
+    await waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringContaining("snake_case")));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(useEditorDraftStore.getState().tags).toEqual(["valid-tag", "snake_case"]);
+    useEditorDraftStore.getState().clearDraft();
+    vi.unstubAllGlobals();
+  });
 });

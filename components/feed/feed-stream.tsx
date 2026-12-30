@@ -204,7 +204,7 @@ export function FeedStream({
   return (
     <div className="divide-y divide-border/50">
       {pendingNewData && (
-        <div className="sticky top-14 md:top-0 z-20 flex justify-center px-4 py-2 pointer-events-none">
+        <div className="sticky top-14 md:top-0 z-[25] flex justify-center px-4 py-2 pointer-events-none">
           <Button
             type="button"
             variant="secondary"

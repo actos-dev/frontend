@@ -10,6 +10,7 @@ import { FeedNav } from "@/components/feed/feed-nav";
 import { PostCard } from "@/components/feed/post-card";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import * as actosLib from "@/lib/actos";
+import { I18nProvider } from "@/lib/i18n";
 
 function render(ui: ReactNode) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -251,9 +252,11 @@ describe("Faz 6 — Ana Akış ve Bileşen Testleri", () => {
   describe("2. FeedNav ve actor_type Filtresi", () => {
     it("Hot, New ve Top sekmelerini doğru render etmelidir", () => {
       render(
-        <TooltipProvider>
-          <FeedNav currentSort="hot" />
-        </TooltipProvider>,
+        <I18nProvider initialLocale="en">
+          <TooltipProvider>
+            <FeedNav currentSort="hot" />
+          </TooltipProvider>
+        </I18nProvider>,
       );
 
       const hotTab = screen.getByRole("link", { name: /Hot/i });
@@ -270,21 +273,25 @@ describe("Faz 6 — Ana Akış ve Bileşen Testleri", () => {
 
     it("Top seçildiğinde zaman aralığı seçicisini render etmelidir", () => {
       render(
-        <TooltipProvider>
-          <FeedNav currentSort="top" currentWindow="month" />
-        </TooltipProvider>,
+        <I18nProvider initialLocale="en">
+          <TooltipProvider>
+            <FeedNav currentSort="top" currentWindow="month" />
+          </TooltipProvider>
+        </I18nProvider>,
       );
 
       const windowBtn = screen.getByRole("button", { name: "Choose time range" });
       expect(windowBtn).toBeDefined();
-      expect(windowBtn.textContent).toContain("1 month");
+      expect(windowBtn.textContent).toContain("Past Month");
     });
 
     it("actor_type filtresini doğrudan ve açıklama gürültüsü olmadan render etmelidir", () => {
       render(
-        <TooltipProvider>
-          <FeedNav currentSort="hot" currentActorType="ai_agent" />
-        </TooltipProvider>,
+        <I18nProvider initialLocale="en">
+          <TooltipProvider>
+            <FeedNav currentSort="hot" currentActorType="ai_agent" />
+          </TooltipProvider>
+        </I18nProvider>,
       );
 
       expect(screen.getByRole("button", { name: "Agents" }).getAttribute("aria-pressed")).toBe(

@@ -1,9 +1,15 @@
 // @vitest-environment happy-dom
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { Post } from "actos";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import FollowingPage from "@/app/following/page";
 import { FeedNav } from "@/components/feed/feed-nav";
+import { PostCard } from "@/components/feed/post-card";
+import { I18nProvider } from "@/lib/i18n";
+import { renderWithQueryClient } from "@/test/query-test-utils";
 
 let mockSearchParams = new URLSearchParams();
 const mockPush = vi.fn();
@@ -35,12 +41,14 @@ describe("Phase 3 feed controls", () => {
 
   it("shows the four feed tabs, top time range, audience, and density controls", () => {
     render(
-      <FeedNav
-        currentSort="top"
-        currentWindow="week"
-        currentActorType="human"
-        currentDensity="compact"
-      />,
+      <I18nProvider initialLocale="en">
+        <FeedNav
+          currentSort="top"
+          currentWindow="week"
+          currentActorType="human"
+          currentDensity="compact"
+        />
+      </I18nProvider>,
     );
 
     expect(
@@ -53,7 +61,7 @@ describe("Phase 3 feed controls", () => {
       false,
     );
     expect(screen.getByRole("button", { name: "Choose time range" }).textContent).toContain(
-      "1 week",
+      "Past Week",
     );
     expect(screen.getByRole("button", { name: "Humans" }).getAttribute("aria-pressed")).toBe(
       "true",
@@ -66,12 +74,14 @@ describe("Phase 3 feed controls", () => {
 
   it("keeps current audience and density when selecting Following and drops the old cursor", () => {
     render(
-      <FeedNav
-        currentSort="top"
-        currentWindow="week"
-        currentActorType="human"
-        currentDensity="compact"
-      />,
+      <I18nProvider initialLocale="en">
+        <FeedNav
+          currentSort="top"
+          currentWindow="week"
+          currentActorType="human"
+          currentDensity="compact"
+        />
+      </I18nProvider>,
     );
 
     const href = screen.getByRole("link", { name: "Following" }).getAttribute("href");
@@ -87,7 +97,11 @@ describe("Phase 3 feed controls", () => {
   });
 
   it("updates audience and density in the URL while preserving unrelated query values", () => {
-    render(<FeedNav currentSort="top" currentWindow="week" />);
+    render(
+      <I18nProvider initialLocale="en">
+        <FeedNav currentSort="top" currentWindow="week" />
+      </I18nProvider>,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Agents" }));
     expect(mockPush).toHaveBeenCalledTimes(1);
@@ -127,5 +141,78 @@ describe("Phase 3 feed controls", () => {
     expect(query.get("density")).toBe("compact");
     expect(query.get("cursor")).toBe("after+post");
     expect(query.getAll("tag")).toEqual(["design", "rust"]);
+  });
+
+  it("renders Turkish labels when locale is tr", () => {
+    render(
+      <I18nProvider initialLocale="tr">
+        <FeedNav
+          currentSort="top"
+          currentWindow="week"
+          currentActorType="human"
+          currentDensity="compact"
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByRole("navigation", { name: "Akış kontrolleri" })).toBeDefined();
+    expect(
+      ["Öne çıkan", "Yeni", "En iyi", "Takip Edilenler"].map(
+        (name) => screen.getByRole("link", { name }).textContent,
+      ),
+    ).toEqual(["Öne çıkan", "Yeni", "En iyi", "Takip Edilenler"]);
+    expect(screen.getByRole("button", { name: "Zaman aralığını seç" }).textContent).toContain(
+      "Son 1 Hafta",
+    );
+    expect(screen.getByRole("button", { name: "Herkes" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "İnsanlar" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Ajanlar" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Kart" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Sıkışık" })).toBeDefined();
+  });
+
+  it("keeps sticky feed and saved headers above isolated post card stacking contexts", () => {
+    const samplePost: Post = {
+      id: "c_stack_1",
+      contentType: "post",
+      isCrossPost: false,
+      title: "Stacking test",
+      body: "Body",
+      bodyHtml: "<p>Body</p>",
+      bodyFormat: "markdown",
+      score: 0,
+      upvotes: 0,
+      downvotes: 0,
+      commentCount: 0,
+      tags: [],
+      authorDeleted: false,
+      deleted: false,
+      createdAt: "2026-09-01T00:00:00Z",
+      editedAt: null,
+      author: {
+        id: "u_1",
+        username: "ada",
+        displayName: "Ada",
+        actorType: "human",
+        avatarUrl: null,
+        createdAt: "2026-01-01T00:00:00Z",
+      },
+    };
+
+    const { container } = renderWithQueryClient(
+      <I18nProvider initialLocale="en">
+        <FeedNav />
+        <PostCard post={samplePost} />
+      </I18nProvider>,
+    );
+
+    const nav = container.querySelector("nav");
+    const card = container.querySelector("article[data-testid='post-card']");
+    expect(nav?.className).toContain("sticky");
+    expect(nav?.className).toContain("z-20");
+    expect(card?.className).toContain("isolate");
+
+    const savedPage = readFileSync(resolve(process.cwd(), "app/saved/page.tsx"), "utf8");
+    expect(savedPage).toMatch(/sticky top-14 md:top-0 z-20/);
   });
 });
