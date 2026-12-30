@@ -71,7 +71,6 @@ export function Sidebar({
       href: "/inbox",
       icon: Bell,
       badge: currentUnread > 0 ? (currentUnread > 99 ? "99+" : currentUnread) : null,
-      conditional: "authenticated",
     },
     { label: t("nav.saved"), href: "/saved", icon: Bookmark },
     {

@@ -43,6 +43,8 @@ export interface CommentNodeProps {
   postAuthorId?: string | null;
   postAuthorUsername?: string | null;
   highlightedCommentId?: string | null;
+  recentReplyId?: string | null;
+  recentReplyParentId?: string | null;
   depth?: number;
   maxDepth?: number;
   collapsedIds: Set<string>;
@@ -66,6 +68,8 @@ export function CommentNodeComponent({
   postAuthorId,
   postAuthorUsername,
   highlightedCommentId,
+  recentReplyId,
+  recentReplyParentId,
   depth = 0,
   maxDepth = 6,
   collapsedIds,
@@ -211,6 +215,7 @@ export function CommentNodeComponent({
   const hasReplies = Boolean(comment.replies && comment.replies.length > 0);
   const totalHiddenReplies = countAllReplies(comment);
   const canCollapseThread = hasReplies;
+  const hasRecentCutoffReply = Boolean(recentReplyId && recentReplyParentId === comment.id);
 
   return (
     <div
@@ -219,9 +224,9 @@ export function CommentNodeComponent({
       data-comment-highlighted={isHighlighted ? "true" : undefined}
       aria-current={isHighlighted ? "location" : undefined}
       tabIndex={isHighlighted ? -1 : undefined}
-      className={`relative group/node text-sm transition-colors ${
+      className={`relative group/node text-sm motion-safe:transition-colors motion-reduce:transition-none ${
         depth > 0 ? "mt-3 pl-3 sm:pl-4 border-l-2 border-border/60 hover:border-primary/50" : "mt-4"
-      } ${isHighlighted ? "scroll-mt-24 rounded-md bg-primary/5 ring-2 ring-primary/50 ring-offset-2 ring-offset-background" : ""}`}
+      } ${isHighlighted ? "scroll-mt-24 rounded-md bg-primary/5 ring-2 ring-primary/50 ring-offset-2 ring-offset-background focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" : ""}`}
     >
       {canCollapseThread && (
         <button
@@ -562,7 +567,7 @@ export function CommentNodeComponent({
             <div className="space-y-2 mt-2">
               {reachedCutoff ? (
                 /* Girinti 6. seviyede durur -> "Devamını gör →" bağlantısı */
-                <div className="pt-2 pb-1">
+                <div className="pt-2 pb-1 flex flex-wrap items-center gap-2">
                   <Link
                     href={`/posts/${postId}/comments/${comment.id}`}
                     data-testid="continue-thread-link"
@@ -574,6 +579,16 @@ export function CommentNodeComponent({
                       ({t("comments.direct_replies", { count: comment.replies.length })})
                     </span>
                   </Link>
+                  {hasRecentCutoffReply && recentReplyId && (
+                    <Link
+                      href={`/posts/${postId}/comments/${recentReplyId}`}
+                      data-testid={`new-reply-cutoff-link-${recentReplyId}`}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline p-1.5 rounded-md bg-primary/10 border border-primary/40 ring-2 ring-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <CornerDownRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t("comments.view_new_reply")}</span>
+                    </Link>
+                  )}
                 </div>
               ) : (
                 /* Normal özyinelemeli render (depth < maxDepth - 1) */
@@ -585,6 +600,8 @@ export function CommentNodeComponent({
                     postAuthorId={postAuthorId}
                     postAuthorUsername={postAuthorUsername}
                     highlightedCommentId={highlightedCommentId}
+                    recentReplyId={recentReplyId}
+                    recentReplyParentId={recentReplyParentId}
                     depth={depth + 1}
                     maxDepth={maxDepth}
                     collapsedIds={collapsedIds}

@@ -73,9 +73,12 @@ describe("Phase 2 — App shell and navigation (ROADMAP.md S-01..S-06)", () => {
       expect(newPostBtn.getAttribute("href")).toBe("/new");
     });
 
-    it("signed out: hides Inbox, Profile, Settings and Moderation; shows Log In / Register; no 'Fikrini paylaş' box (K-09)", () => {
+    it("signed out: shows Notifications and New Post identically, hides Profile, Settings and Moderation; shows Log In / Register; no 'Fikrini paylaş' box (K-09)", () => {
       const { container } = render(<Sidebar user={null} />);
-      expect(screen.queryByRole("link", { name: "Notifications" })).toBeNull();
+      expect(screen.getByRole("link", { name: "Notifications" }).getAttribute("href")).toBe(
+        "/inbox",
+      );
+      expect(screen.getByRole("link", { name: "New Post" }).getAttribute("href")).toBe("/new");
       expect(screen.queryByRole("link", { name: "Profile" })).toBeNull();
       expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
       expect(screen.queryByRole("link", { name: "Moderation" })).toBeNull();
@@ -271,8 +274,10 @@ describe("Phase 2 — App shell and navigation (ROADMAP.md S-01..S-06)", () => {
       expect(nav).toBeDefined();
       expect(screen.getByRole("link", { name: "Home" })).toBeDefined();
       expect(screen.getByRole("link", { name: "Search" })).toBeDefined();
-      expect(screen.getByRole("link", { name: "New Post" })).toBeDefined();
-      expect(screen.getByRole("link", { name: "Notifications" })).toBeDefined();
+      expect(screen.getByRole("link", { name: "New Post" }).getAttribute("href")).toBe("/new");
+      expect(screen.getByRole("link", { name: "Notifications" }).getAttribute("href")).toBe(
+        "/inbox",
+      );
       expect(screen.getByRole("link", { name: "Log In" })).toBeDefined();
     });
 

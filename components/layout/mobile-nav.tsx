@@ -72,7 +72,7 @@ export function MobileNav({ className }: MobileNavProps) {
           <MobileComposeSheet />
         ) : (
           <Link
-            href="/login?returnUrl=/new"
+            href="/new"
             aria-current={isNewActive ? "page" : undefined}
             aria-label={t("nav.newPost")}
             className="flex items-center justify-center w-11 h-11 rounded-full bg-fg text-bg active:scale-95 transition-transform"
@@ -83,7 +83,7 @@ export function MobileNav({ className }: MobileNavProps) {
       </div>
 
       <Link
-        href={user ? "/inbox" : "/login?returnUrl=/inbox"}
+        href="/inbox"
         aria-current={isInboxActive ? "page" : undefined}
         aria-label={
           unreadCount > 0
