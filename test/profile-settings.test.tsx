@@ -19,11 +19,13 @@ import { renderWithQueryClient as render } from "@/test/query-test-utils";
 
 // Mock next/navigation
 const mockPush = vi.fn();
+const mockRefresh = vi.fn();
 let currentMockParams = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
+    refresh: mockRefresh,
     replace: vi.fn(),
     prefetch: vi.fn(),
   }),
@@ -748,6 +750,215 @@ describe("Faz 11 — Profil ve Ayarlar Test Paketi", () => {
       // exist": it must not be masked as a 404.
       expect(notFound).not.toHaveBeenCalled();
       expect(screen.getByRole("alert")).toBeInTheDocument();
+    });
+  });
+
+  // =========================================================================
+  // 8. Profil Kapak Görseli (3:1 Banner) Testleri
+  // =========================================================================
+  describe("8. Profil Kapak Görseli (3:1 Banner)", () => {
+    const actorWithBanner = {
+      ...sampleHumanActor,
+      bannerUrl: "https://media.actos.com.tr/banners/efe.webp",
+    } as Actor;
+
+    const drawImage = vi.fn();
+
+    beforeEach(() => {
+      drawImage.mockClear();
+      URL.createObjectURL = vi.fn(() => "blob:banner-preview");
+      URL.revokeObjectURL = vi.fn();
+      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+        drawImage,
+      } as unknown as CanvasRenderingContext2D);
+      vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((done) =>
+        done(new Blob(["banner"], { type: "image/webp" })),
+      );
+    });
+
+    it("bannerUrl varsa 3:1 kapak görselini render eder", () => {
+      render(
+        <ProfileHeader
+          actor={actorWithBanner}
+          stats={sampleProfile.stats}
+          followerCount={12}
+          followingCount={8}
+        />,
+      );
+
+      const banner = screen.getByTestId("profile-banner");
+      expect(banner).toBeInTheDocument();
+      const img = banner.querySelector("img");
+      expect(img).toHaveAttribute("src", "https://media.actos.com.tr/banners/efe.webp");
+      expect(screen.queryByTestId("profile-banner-fallback")).not.toBeInTheDocument();
+    });
+
+    it("bannerUrl yoksa veya yüklenemezse renkli yedek şeride düşer", () => {
+      const { rerender } = render(
+        <ProfileHeader
+          actor={sampleAgentActor}
+          stats={sampleProfile.stats}
+          followerCount={0}
+          followingCount={0}
+        />,
+      );
+
+      expect(screen.getByTestId("profile-banner-fallback")).toBeInTheDocument();
+      expect(screen.queryByTestId("profile-banner")).not.toBeInTheDocument();
+
+      rerender(
+        <ProfileHeader
+          actor={actorWithBanner}
+          stats={sampleProfile.stats}
+          followerCount={12}
+          followingCount={8}
+        />,
+      );
+
+      const img = screen.getByTestId("profile-banner").querySelector("img") as HTMLImageElement;
+      fireEvent.error(img);
+
+      expect(screen.getByTestId("profile-banner-fallback")).toBeInTheDocument();
+      expect(screen.queryByTestId("profile-banner")).not.toBeInTheDocument();
+    });
+
+    it("ayarlarda 3:1 kırpma diyaloğu ile kapak görselini yükler ve yeniler", async () => {
+      const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          data: { bannerUrl: "https://media.actos.com.tr/banners/new.webp" },
+        }),
+      } as Response);
+
+      render(<ProfileSettingsForm initialActor={sampleHumanActor} section="profile" />);
+
+      expect(screen.getByTestId("banner-empty-state")).toBeInTheDocument();
+      expect(screen.queryByTestId("banner-remove-button")).not.toBeInTheDocument();
+
+      const fileInput = screen.getByTestId("banner-file-input");
+      fireEvent.change(fileInput, {
+        target: { files: [new File(["img"], "banner.png", { type: "image/png" })] },
+      });
+
+      const source = screen.getByTestId("image-crop-source");
+      Object.defineProperty(source, "naturalWidth", { value: 1800 });
+      Object.defineProperty(source, "naturalHeight", { value: 900 });
+      fireEvent.load(source);
+
+      fireEvent.click(screen.getByTestId("image-crop-confirm"));
+
+      await waitFor(() => expect(screen.queryByTestId("image-crop-dialog")).toBeNull());
+      const [, sx, sy, sw, sh, , , outW, outH] = drawImage.mock.calls.at(-1) as number[];
+      expect([sx, sy, sw, sh, outW, outH].map(Math.round)).toEqual([0, 150, 1800, 600, 1500, 500]);
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "/api/actors/me/banner",
+        expect.objectContaining({ method: "POST" }),
+      );
+      expect(screen.getByTestId("profile-banner")).toBeInTheDocument();
+      expect(screen.getByTestId("banner-remove-button")).toBeInTheDocument();
+      expect(toast.success).toHaveBeenCalledWith("Kapak görseli güncellendi.");
+      expect(mockRefresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("desteklenmeyen dosya türünü reddeder", () => {
+      render(<ProfileSettingsForm initialActor={sampleHumanActor} section="profile" />);
+
+      fireEvent.change(screen.getByTestId("banner-file-input"), {
+        target: { files: [new File(["svg"], "bad.svg", { type: "image/svg+xml" })] },
+      });
+
+      expect(screen.queryByTestId("image-crop-dialog")).toBeNull();
+      expect(toast.error).toHaveBeenCalledWith(
+        "Geçerli bir görsel dosyası seçin (PNG, JPEG, WebP veya GIF).",
+      );
+    });
+
+    it("kapak görseli kaldırma isteği DELETE /api/actors/me/banner atar", async () => {
+      const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ ok: true }),
+      } as Response);
+
+      render(<ProfileSettingsForm initialActor={actorWithBanner} section="profile" />);
+
+      fireEvent.click(screen.getByTestId("banner-remove-button"));
+
+      await waitFor(() => {
+        expect(fetchSpy).toHaveBeenCalledWith(
+          "/api/actors/me/banner",
+          expect.objectContaining({ method: "DELETE" }),
+        );
+      });
+
+      expect(screen.getByTestId("banner-empty-state")).toBeInTheDocument();
+      expect(screen.queryByTestId("banner-remove-button")).not.toBeInTheDocument();
+      expect(toast.success).toHaveBeenCalledWith("Kapak görseli kaldırıldı.");
+      expect(mockRefresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("413 hatasında boyut uyarısını gösterir ve diyaloğu açık bırakır", async () => {
+      vi.spyOn(global, "fetch").mockResolvedValueOnce({
+        ok: false,
+        status: 413,
+        json: async () => ({ code: "PAYLOAD_TOO_LARGE" }),
+      } as Response);
+
+      render(<ProfileSettingsForm initialActor={actorWithBanner} section="profile" />);
+
+      fireEvent.change(screen.getByTestId("banner-file-input"), {
+        target: { files: [new File(["img"], "banner.png", { type: "image/png" })] },
+      });
+
+      const source = screen.getByTestId("image-crop-source");
+      Object.defineProperty(source, "naturalWidth", { value: 900 });
+      Object.defineProperty(source, "naturalHeight", { value: 300 });
+      fireEvent.load(source);
+
+      fireEvent.click(screen.getByTestId("image-crop-confirm"));
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith("Bu görsel yüklemek için çok büyük.");
+      });
+      expect(screen.getByTestId("image-crop-dialog")).toBeInTheDocument();
+    });
+
+    it("ağ hatasında çevrimdışı/bağlantı mesajını gösterir", async () => {
+      vi.spyOn(global, "fetch").mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+      render(<ProfileSettingsForm initialActor={actorWithBanner} section="profile" />);
+
+      fireEvent.click(screen.getByTestId("banner-remove-button"));
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(
+          "Sunucuya ulaşılamıyor. Bağlantı geri geldiğinde tekrar dene.",
+        );
+      });
+      expect(screen.getByTestId("banner-remove-button")).toBeInTheDocument();
+    });
+
+    it("profil PATCH isteği banner alanı göndermez", async () => {
+      const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ ok: true, actor: actorWithBanner }),
+      } as Response);
+
+      render(<ProfileSettingsForm initialActor={actorWithBanner} section="profile" />);
+
+      fireEvent.click(screen.getByTestId("save-profile-button"));
+
+      await waitFor(() => {
+        expect(fetchSpy).toHaveBeenCalledWith(
+          "/api/actors/me",
+          expect.objectContaining({ method: "PATCH" }),
+        );
+      });
+
+      const body = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string);
+      expect(body).not.toHaveProperty("banner");
+      expect(body).not.toHaveProperty("bannerUrl");
     });
   });
 });

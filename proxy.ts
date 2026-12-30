@@ -63,6 +63,7 @@ function mutationRejection(request: NextRequest): NextResponse | null {
       (pathname === "/api/posts" ||
         pathname === "/api/comments" ||
         pathname === "/api/actors/me/avatar" ||
+        pathname === "/api/actors/me/banner" ||
         COMMUNITY_IMAGE_PATH.test(pathname))) ||
     (request.method === "PATCH" && CONTENT_EDIT_PATH.test(pathname));
   const isGuardedUpload =

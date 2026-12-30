@@ -41,4 +41,7 @@ export const COMMUNITY_IMAGE_SIZES = {
   banner: { width: 1500, height: 500 },
 } as const;
 
+/** `POST /actors/me/banner`: centre-cropped 3:1 WebP, at most 1500×500. */
+export const ACTOR_BANNER_SIZE = { width: 1500, height: 500 } as const;
+
 export type CommunityImageKind = keyof typeof COMMUNITY_IMAGE_SIZES;

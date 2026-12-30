@@ -1,9 +1,10 @@
 "use client";
 
 import type { Actor } from "actos";
-import { AlertTriangle, Camera, Loader2, Trash2 } from "lucide-react";
+import { AlertTriangle, Camera, Loader2, Trash2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { ProfileBanner } from "@/components/profile/profile-banner";
 import { Avatar, AvatarActorBadge, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { ActorType } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,11 +16,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ImageCropDialog } from "@/components/ui/image-crop-dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { DISPLAY_NAME_MAX } from "@/lib/backend-limits";
+import { actorBannerUrl } from "@/lib/actor-banner";
+import { ACTOR_BANNER_SIZE, DISPLAY_NAME_MAX, IMAGE_UPLOAD_TYPES } from "@/lib/backend-limits";
 import { networkAwareMessage } from "@/lib/connectivity";
+import { mapErrorCodeToMessage } from "@/lib/error-codes";
 import { useTranslation } from "@/lib/i18n";
 import { useSessionStore } from "@/lib/stores/session-store";
 
@@ -29,17 +33,18 @@ export interface ProfileSettingsFormProps {
 }
 
 /**
- * Profile & Avatar settings form with account deletion (Plan §Faz 11).
+ * Profile, Avatar & Banner settings form with account deletion (Plan §Faz 11).
  *
- * The avatar is managed through its own endpoints (`POST`/`DELETE
- * /api/actors/me/avatar`) and takes effect immediately, independent of the
- * displayName/bio form below. Profile update itself only ever sends
- * `displayName` and `bio`.
+ * The avatar and banner are managed through their own endpoints
+ * (`POST`/`DELETE /api/actors/me/avatar` and `/api/actors/me/banner`) and take
+ * effect immediately, independent of the displayName/bio form below. Profile
+ * update itself only ever sends `displayName` and `bio`.
  */
 export function ProfileSettingsForm({ initialActor, section = "all" }: ProfileSettingsFormProps) {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
 
   const [displayName, setDisplayName] = useState(initialActor.displayName || "");
   const [bio, setBio] = useState(initialActor.bio || "");
@@ -47,6 +52,11 @@ export function ProfileSettingsForm({ initialActor, section = "all" }: ProfileSe
   const [avatarPreview, setAvatarPreview] = useState<string | null>(initialActor.avatarUrl || null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
+
+  const [bannerUrl, setBannerUrl] = useState<string | null>(actorBannerUrl(initialActor));
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [bannerBusy, setBannerBusy] = useState<"upload" | "remove" | null>(null);
+
   const [isSaving, setIsSaving] = useState(false);
 
   // Danger zone deletion modal
@@ -123,6 +133,71 @@ export function ProfileSettingsForm({ initialActor, section = "all" }: ProfileSe
       toast.error(networkAwareMessage(error, t, t("settings.profile.avatar_remove_network_error")));
     } finally {
       setIsRemovingAvatar(false);
+    }
+  };
+
+  const bannerFailureMessage = (status: number, code: string | undefined, fallback: string) => {
+    if (status === 413) return t("settings.profile.banner_too_large");
+    return code ? mapErrorCodeToMessage(code, locale) : fallback;
+  };
+
+  const handleBannerPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = e.target.files?.[0];
+    e.target.value = "";
+    if (!picked) return;
+    if (!IMAGE_UPLOAD_TYPES.includes(picked.type)) {
+      toast.error(t("settings.profile.invalid_image"));
+      return;
+    }
+    setBannerFile(picked);
+  };
+
+  const handleBannerUpload = async (blob: Blob) => {
+    setBannerBusy("upload");
+    const fallback = t("settings.profile.banner_upload_error");
+    try {
+      const formData = new FormData();
+      formData.append("file", blob, `banner.${blob.type === "image/png" ? "png" : "webp"}`);
+      const res = await fetch("/api/actors/me/banner", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        toast.error(bannerFailureMessage(res.status, data?.code, fallback));
+        return;
+      }
+
+      setBannerUrl((data.data?.bannerUrl as string | null) ?? null);
+      setBannerFile(null);
+      toast.success(t("settings.profile.banner_updated"));
+      router.refresh();
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("settings.profile.banner_upload_network_error")));
+    } finally {
+      setBannerBusy(null);
+    }
+  };
+
+  const handleBannerRemove = async () => {
+    if (bannerBusy !== null) return;
+    setBannerBusy("remove");
+    const fallback = t("settings.profile.banner_remove_error");
+    try {
+      const res = await fetch("/api/actors/me/banner", { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        toast.error(bannerFailureMessage(res.status, data?.code, fallback));
+        return;
+      }
+
+      setBannerUrl(null);
+      toast.success(t("settings.profile.banner_removed"));
+      router.refresh();
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("settings.profile.banner_remove_network_error")));
+    } finally {
+      setBannerBusy(null);
     }
   };
 
@@ -293,6 +368,100 @@ export function ProfileSettingsForm({ initialActor, section = "all" }: ProfileSe
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Kapak Görseli Bölümü */}
+          <div
+            className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-5"
+            data-testid="profile-banner-settings"
+          >
+            <div>
+              <h2 className="text-base font-semibold text-foreground">
+                {t("settings.profile.banner")}
+              </h2>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {t("settings.profile.banner_desc")}
+              </p>
+            </div>
+
+            {bannerUrl ? (
+              <div className="max-w-md overflow-hidden rounded-lg border border-border">
+                <ProfileBanner username={initialActor.username} url={bannerUrl} variant="preview" />
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground" data-testid="banner-empty-state">
+                {t("settings.profile.banner_empty")}
+              </p>
+            )}
+
+            <input
+              ref={bannerInputRef}
+              type="file"
+              accept={IMAGE_UPLOAD_TYPES.join(",")}
+              data-testid="banner-file-input"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={handleBannerPick}
+              disabled={bannerBusy !== null}
+            />
+
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="banner-upload-button"
+                  onClick={() => bannerInputRef.current?.click()}
+                  disabled={bannerBusy !== null}
+                  className="cursor-pointer gap-2"
+                >
+                  {bannerBusy === "upload" ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-primary" aria-hidden="true" />
+                  ) : (
+                    <Upload className="w-4 h-4" aria-hidden="true" />
+                  )}
+                  <span>
+                    {bannerBusy === "upload"
+                      ? t("settings.profile.banner_uploading")
+                      : t("settings.profile.banner_upload")}
+                  </span>
+                </Button>
+
+                {bannerUrl && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    data-testid="banner-remove-button"
+                    onClick={handleBannerRemove}
+                    disabled={bannerBusy !== null}
+                    className="text-destructive hover:bg-destructive/10 cursor-pointer gap-1.5"
+                  >
+                    {bannerBusy === "remove" ? (
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    )}
+                    <span>{t("settings.profile.banner_remove")}</span>
+                  </Button>
+                )}
+              </div>
+
+              <span className="text-xs text-muted-foreground">
+                {t("settings.profile.banner_formats")}
+              </span>
+            </div>
+
+            <ImageCropDialog
+              file={bannerFile}
+              output={ACTOR_BANNER_SIZE}
+              title={t("settings.profile.banner_crop_title")}
+              busy={bannerBusy === "upload"}
+              onCancel={() => setBannerFile(null)}
+              onConfirm={handleBannerUpload}
+            />
           </div>
 
           {/* Temel Bilgiler Formu */}
