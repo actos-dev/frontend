@@ -4,15 +4,22 @@ import type { Community } from "actos";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ImagesSettings } from "@/components/communities/mod/images-settings";
+import { RulesEditor } from "@/components/communities/mod/rules-editor";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
+import type { CommunityRule } from "@/lib/communities/profile";
 import { useTranslation } from "@/lib/i18n";
 
 export interface SettingsFormProps {
-  community: Pick<Community, "name" | "description" | "visibility">;
+  community: Pick<Community, "name" | "description" | "visibility"> & {
+    iconUrl?: string | null;
+    bannerUrl?: string | null;
+    rules?: CommunityRule[];
+  };
   canEdit: boolean;
   canClose: boolean;
   isOwner: boolean;
@@ -165,6 +172,17 @@ export function SettingsForm({ community, canEdit, canClose, isOwner }: Settings
             <span>{t("communities.mod.settings.save")}</span>
           </Button>
         </form>
+      ) : null}
+
+      {canEdit ? (
+        <>
+          <ImagesSettings
+            communityName={community.name}
+            iconUrl={community.iconUrl ?? null}
+            bannerUrl={community.bannerUrl ?? null}
+          />
+          <RulesEditor communityName={community.name} initialRules={community.rules ?? []} />
+        </>
       ) : null}
 
       <section className="space-y-2 border-t border-border pt-5">

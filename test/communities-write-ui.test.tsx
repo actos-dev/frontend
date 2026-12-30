@@ -135,7 +135,7 @@ describe("Phase 7 communities — write and moderation flows", () => {
         target: { value: "admin" },
       });
       expect(screen.getByTestId("community-name-status").textContent).toBe(
-        t("communities.create_form.name_error_reserved"),
+        t("communities.create_form.name_errors.reserved_name"),
       );
       expect(screen.getByTestId("community-create-submit")).toBeDisabled();
     });
@@ -144,7 +144,7 @@ describe("Phase 7 communities — write and moderation flows", () => {
       render(<CommunityCreateForm />);
       fireEvent.change(screen.getByTestId("community-name-input"), { target: { value: "ab" } });
       expect(screen.getByTestId("community-name-status").textContent).toBe(
-        t("communities.create_form.name_error_invalid"),
+        t("communities.create_form.name_errors.too_short"),
       );
       expect(screen.getByTestId("community-create-submit")).toBeDisabled();
     });

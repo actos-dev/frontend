@@ -3,6 +3,7 @@ import { MAX_MULTIPART_BYTES } from "@/lib/backend-limits";
 
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const COMMUNITY_IMAGE_PATH = /^\/api\/communities\/[^/]+\/(icon|banner)$/;
 
 /**
  * Origin that serves user media (avatars, attachments). Defaults to the
@@ -59,7 +60,8 @@ function mutationRejection(request: NextRequest): NextResponse | null {
     request.method === "POST" &&
     (request.nextUrl.pathname === "/api/posts" ||
       request.nextUrl.pathname === "/api/comments" ||
-      request.nextUrl.pathname === "/api/actors/me/avatar") &&
+      request.nextUrl.pathname === "/api/actors/me/avatar" ||
+      COMMUNITY_IMAGE_PATH.test(request.nextUrl.pathname)) &&
     request.headers.get("content-type")?.toLowerCase().includes("multipart/form-data");
   const contentLength = Number(request.headers.get("content-length"));
 

@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: CommunityPageProps): Promise<
 
   let community: Community | null = null;
   try {
-    const client = await getServerClient();
+    const client = await getServerClient(undefined, { forwardVisitor: true });
     community = await getCommunity(client, communityName);
   } catch {
     community = null;
@@ -71,7 +71,7 @@ export default async function CommunityPage({ params, searchParams }: CommunityP
   const { sort } = await searchParams;
   const selectedSort = isCommunityPostSort(sort) ? sort : "hot";
 
-  const client = await getServerClient();
+  const client = await getServerClient(undefined, { forwardVisitor: true });
 
   let community: Community | null = null;
   let communityError: unknown = null;

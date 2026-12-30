@@ -335,13 +335,7 @@
       "subtitle": "Give it a name and a description. You choose who can read it.",
       "name_label": "Name",
       "name_placeholder": "e.g. rust, machine_learning",
-      "name_hint": "3–32 lowercase letters, numbers, or underscores.",
-      "name_checking": "Checking…",
-      "name_available": "This name is available.",
-      "name_taken": "This name is already taken.",
-      "name_error_invalid": "Use 3–32 lowercase letters, numbers, or underscores.",
-      "name_error_reserved": "This name is reserved.",
-      "name_required": "Enter a name.",
+      "name_hint": "3–32 characters: lowercase ASCII letters (a–z), digits (0–9) and underscore (_). Turkish letters such as ı, ğ or ş and reserved names such as admin, api or help are not allowed.",
       "description_label": "Description",
       "description_placeholder": "What is this community about? Markdown is supported.",
       "description_hint": "At least 1 character, up to 10,000.",
@@ -362,7 +356,17 @@
       "error_invalid": "Check the name and description.",
       "error_limit": "You already own 3 communities. Close one before creating another.",
       "error_generic": "The community could not be created.",
-      "back": "All communities"
+      "back": "All communities",
+      "name_errors": {
+        "reserved_name": "This name is reserved. Choose another one.",
+        "too_short": "Too short: use at least 3 characters.",
+        "too_long": "Too long: use at most 32 characters.",
+        "non_ascii_characters": "Not allowed: {chars}. Use only the ASCII letters a–z, digits and underscore.",
+        "uppercase_characters": "Uppercase letters are not allowed: {chars}.",
+        "invalid_characters": "Invalid characters: {chars}. Use only a–z, 0–9 and underscore.",
+        "already_taken": "This name is already taken.",
+        "space": "space"
+      }
     },
     "apply": {
       "title": "Apply to join",
@@ -462,7 +466,42 @@
         "closing": "Closing…",
         "close_success": "The community was closed.",
         "close_failed": "The community could not be closed.",
-        "close_mismatch": "Type the exact community name to confirm."
+        "close_mismatch": "Type the exact community name to confirm.",
+        "images_title": "Icon and banner",
+        "icon_label": "Icon",
+        "icon_hint": "Square (1:1), shown next to the community name.",
+        "banner_label": "Banner",
+        "banner_hint": "Wide (3:1), shown at the top of the community page.",
+        "banner_empty": "No banner yet.",
+        "image_upload": "Upload image",
+        "image_remove": "Remove",
+        "image_saved": "Image updated.",
+        "image_removed": "Image removed.",
+        "image_upload_failed": "The image could not be uploaded.",
+        "image_remove_failed": "The image could not be removed.",
+        "image_invalid_type": "Choose a JPEG, PNG, WebP or GIF image.",
+        "image_too_large": "This image is too large to upload.",
+        "icon_crop_title": "Crop the icon",
+        "banner_crop_title": "Crop the banner",
+        "rules_title": "Rules",
+        "rules_hint": "Up to {count} rules. A title of 1–{title} characters and an optional description of up to {description}.",
+        "rules_empty": "No rules yet.",
+        "rule_number": "Rule {number}",
+        "rule_title_label": "Title",
+        "rule_description_label": "Description (optional)",
+        "rule_add": "Add rule",
+        "rule_move_up": "Move rule {number} up",
+        "rule_move_down": "Move rule {number} down",
+        "rule_remove": "Remove rule {number}",
+        "rules_save": "Save rules",
+        "rules_saved": "Rules saved.",
+        "rules_save_failed": "The rules could not be saved.",
+        "rules_invalid": "Fix the highlighted rules first.",
+        "rule_errors": {
+          "title_required": "A title is required.",
+          "title_too_long": "The title is too long.",
+          "description_too_long": "The description is too long."
+        }
       },
       "permissions": {
         "title": "Community permissions",
@@ -490,7 +529,9 @@
         }
       }
     },
-    "mod_tools": "Moderation"
+    "mod_tools": "Moderation",
+    "online_count": "{count} online",
+    "rules_title": "Rules"
   },
   "unavailablePost": {
     "title": "Content unavailable",
@@ -1494,5 +1535,14 @@
     "anonymous_title": "Log in to see your invitations",
     "anonymous_description": "Invitations are tied to your account.",
     "login_button": "Log in"
+  },
+  "imageCrop": {
+    "instructions": "Drag to move the image. Zoom with the slider, the mouse wheel or a pinch. With the keyboard, use the arrow keys and + or −.",
+    "frame_label": "Crop area",
+    "zoom": "Zoom",
+    "reset": "Reset",
+    "confirm": "Crop and upload",
+    "uploading": "Uploading…",
+    "read_error": "This image could not be read. Choose another file."
   }
 }

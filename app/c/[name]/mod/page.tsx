@@ -11,6 +11,7 @@ import {
 } from "@/lib/communities/fetchers";
 import { isCommunityCover } from "@/lib/communities/params";
 import { communityCapabilities, hasAnyCommunityCapability } from "@/lib/communities/permissions";
+import { communityProfile } from "@/lib/communities/profile";
 import { describeError } from "@/lib/errors";
 import { FEATURE_COMMUNITIES } from "@/lib/features";
 import { getServerLocale, getTranslations } from "@/lib/i18n";
@@ -118,6 +119,9 @@ export default async function CommunityModPage({ params }: CommunityModPageProps
           description: community.description,
           visibility: community.visibility,
           ownerUsername: community.owner.username,
+          iconUrl: communityProfile(community).iconUrl ?? null,
+          bannerUrl: communityProfile(community).bannerUrl ?? null,
+          rules: communityProfile(community).rules ?? [],
         }}
         capabilities={capabilities}
         currentUsername={whoami.actor.username}

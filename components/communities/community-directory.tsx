@@ -3,10 +3,12 @@
 import type { Community } from "actos";
 import Link from "next/link";
 import { useState } from "react";
+import { CommunityIcon } from "@/components/communities/community-images";
 import { LoadMore } from "@/components/pagination/load-more";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toast } from "@/components/ui/toast";
 import { formatCount } from "@/lib/communities/format";
+import { communityProfile } from "@/lib/communities/profile";
 import { useTranslation } from "@/lib/i18n";
 
 export interface CommunityDirectoryProps {
@@ -68,31 +70,36 @@ export function CommunityDirectory({
   return (
     <div className="divide-y divide-border" data-testid="community-directory">
       {communities.map((community) => (
-        <article key={community.id} className="px-4 py-4 sm:px-6">
-          <h2 className="font-serif text-lg font-medium leading-snug">
-            <Link
-              href={`/c/${community.name}`}
-              className="text-fg hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-            >
-              c/{community.name}
-            </Link>
-          </h2>
-          {community.description ? (
-            <p className="mt-1 line-clamp-2 text-sm text-fg-muted">{community.description}</p>
-          ) : null}
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-subtle">
-            <span className="font-mono tabular-nums">
-              {t("communities.member_count", { count: formatCount(community.memberCount, locale) })}
-            </span>
-            <span className="font-mono tabular-nums">
-              {t("communities.post_count", { count: formatCount(community.postCount, locale) })}
-            </span>
-            {community.isMember && <span>{t("communities.member_badge")}</span>}
-            <span className="font-mono">
-              {community.visibility === "private"
-                ? t("communities.private")
-                : t("communities.public")}
-            </span>
+        <article key={community.id} className="flex items-start gap-3 px-4 py-4 sm:px-6">
+          <CommunityIcon name={community.name} url={communityProfile(community).iconUrl} />
+          <div className="min-w-0 flex-1">
+            <h2 className="font-serif text-lg font-medium leading-snug">
+              <Link
+                href={`/c/${community.name}`}
+                className="text-fg hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+              >
+                c/{community.name}
+              </Link>
+            </h2>
+            {community.description ? (
+              <p className="mt-1 line-clamp-2 text-sm text-fg-muted">{community.description}</p>
+            ) : null}
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-subtle">
+              <span className="font-mono tabular-nums">
+                {t("communities.member_count", {
+                  count: formatCount(community.memberCount, locale),
+                })}
+              </span>
+              <span className="font-mono tabular-nums">
+                {t("communities.post_count", { count: formatCount(community.postCount, locale) })}
+              </span>
+              {community.isMember && <span>{t("communities.member_badge")}</span>}
+              <span className="font-mono">
+                {community.visibility === "private"
+                  ? t("communities.private")
+                  : t("communities.public")}
+              </span>
+            </div>
           </div>
         </article>
       ))}
