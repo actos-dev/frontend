@@ -167,7 +167,7 @@ export function PostCard({
       data-post-href={postHref}
       data-density={density}
       className={cn(
-        "group relative grid grid-cols-[36px_minmax(0,1fr)] items-start gap-x-3 border-b border-border px-3 py-3 transition-colors hover:bg-bg-subtle/60 sm:gap-x-4 sm:px-4 sm:py-3.5",
+        "group relative isolate grid grid-cols-[36px_minmax(0,1fr)] items-start gap-x-3 border-b border-border px-3 py-3 transition-colors hover:bg-bg-subtle/60 sm:gap-x-4 sm:px-4 sm:py-3.5",
         isCompact &&
           "min-h-14 grid-cols-[76px_minmax(0,1fr)] gap-x-2 px-2.5 py-2 sm:gap-x-3 sm:px-3 sm:py-2.5",
         className,

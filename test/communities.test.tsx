@@ -305,13 +305,18 @@ describe("Phase 7 communities — components and screens", () => {
       fireEvent.change(screen.getByTestId("post-target-input"), { target: { value: "rust" } });
 
       await waitFor(
-        () =>
+        () => {
           expect(screen.getByTestId("post-target-status").textContent).toBe(
             t("editor.community_member", { name: "rust" }),
-          ),
+          );
+          expect(resolved.at(-1)).toMatchObject({
+            name: "rust",
+            status: "member",
+            canPublish: true,
+          });
+        },
         { timeout: 2000 },
       );
-      expect(resolved.at(-1)).toMatchObject({ name: "rust", status: "member", canPublish: true });
     });
 
     it("blocks publishing when the viewer is not a member", async () => {
@@ -326,13 +331,14 @@ describe("Phase 7 communities — components and screens", () => {
       fireEvent.change(screen.getByTestId("post-target-input"), { target: { value: "rust" } });
 
       await waitFor(
-        () =>
+        () => {
           expect(screen.getByTestId("post-target-status").textContent).toBe(
             t("editor.community_not_member", { name: "rust" }),
-          ),
+          );
+          expect(resolved.at(-1)).toMatchObject({ status: "not_member", canPublish: false });
+        },
         { timeout: 2000 },
       );
-      expect(resolved.at(-1)).toMatchObject({ status: "not_member", canPublish: false });
     });
 
     it("reports a community that does not exist", async () => {
@@ -342,13 +348,14 @@ describe("Phase 7 communities — components and screens", () => {
       fireEvent.change(screen.getByTestId("post-target-input"), { target: { value: "ghost" } });
 
       await waitFor(
-        () =>
+        () => {
           expect(screen.getByTestId("post-target-status").textContent).toBe(
             t("editor.community_not_found", { name: "ghost" }),
-          ),
+          );
+          expect(resolved.at(-1)).toMatchObject({ status: "not_found", canPublish: false });
+        },
         { timeout: 2000 },
       );
-      expect(resolved.at(-1)).toMatchObject({ status: "not_found", canPublish: false });
     });
   });
 });

@@ -28,6 +28,11 @@ export function sanitizeTag(raw: string): string {
   return raw.trim().replace(/^#+/, "").toLowerCase();
 }
 
+/** Returns tags that do not match the backend tag format without modifying them. */
+export function findInvalidTags(tags: string[]): string[] {
+  return tags.filter((tag) => !TAG_NAME_PATTERN.test(tag));
+}
+
 export function TagsInput({
   value = [],
   onChange,
@@ -45,6 +50,9 @@ export function TagsInput({
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   const isAtLimit = value.length >= maxTags;
+  const invalidTags = React.useMemo(() => findInvalidTags(value), [value]);
+  const invalidTagSet = React.useMemo(() => new Set(invalidTags), [invalidTags]);
+  const hasInvalidError = isInvalid || invalidTags.length > 0;
 
   const addTag = (rawTag: string) => {
     if (disabled || isAtLimit) return;
@@ -140,31 +148,51 @@ export function TagsInput({
         )}
       >
         {/* Selected Tag Badges */}
-        {value.map((tag) => (
-          <Badge
-            key={tag}
-            variant="secondary"
-            data-testid={`tag-badge-${tag}`}
-            className="flex items-center gap-1 px-2 py-0.5 text-xs font-mono bg-surface-2 border border-border hover:bg-surface-3 transition-colors"
-          >
-            <Hash className="w-3 h-3 text-muted-foreground" />
-            <span>{tag}</span>
-            {!disabled && (
-              <button
-                type="button"
-                data-testid={`remove-tag-${tag}`}
-                aria-label={`Remove tag ${tag}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  removeTag(tag);
-                }}
-                className="ml-0.5 text-muted-foreground hover:text-foreground rounded-full hover:bg-muted p-0.5 transition-colors cursor-pointer"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </Badge>
-        ))}
+        {value.map((tag) => {
+          const isTagInvalid = invalidTagSet.has(tag);
+          return (
+            <Badge
+              key={tag}
+              variant="secondary"
+              data-testid={`tag-badge-${tag}`}
+              data-invalid={isTagInvalid ? "true" : undefined}
+              title={isTagInvalid ? t("editor.tag_invalid") : undefined}
+              className={cn(
+                "flex items-center gap-1 px-2 py-0.5 text-xs font-mono border transition-colors",
+                isTagInvalid
+                  ? "bg-destructive/10 border-destructive text-destructive hover:bg-destructive/15"
+                  : "bg-surface-2 border-border hover:bg-surface-3",
+              )}
+            >
+              <Hash
+                className={cn(
+                  "w-3 h-3",
+                  isTagInvalid ? "text-destructive" : "text-muted-foreground",
+                )}
+              />
+              <span>{tag}</span>
+              {!disabled && (
+                <button
+                  type="button"
+                  data-testid={`remove-tag-${tag}`}
+                  aria-label={`Remove tag ${tag}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeTag(tag);
+                  }}
+                  className={cn(
+                    "ml-0.5 rounded-full p-0.5 transition-colors cursor-pointer",
+                    isTagInvalid
+                      ? "text-destructive hover:bg-destructive/20"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted",
+                  )}
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </Badge>
+          );
+        })}
 
         {/* Input Field */}
         {!isAtLimit && (
@@ -177,8 +205,8 @@ export function TagsInput({
               setInputValue(e.target.value);
               setIsInvalid(false);
             }}
-            aria-invalid={isInvalid}
-            aria-describedby={isInvalid ? "tags-invalid" : undefined}
+            aria-invalid={hasInvalidError}
+            aria-describedby={hasInvalidError ? "tags-invalid" : undefined}
             onKeyDown={handleKeyDown}
             onFocus={() => {
               if (suggestions.length > 0) setIsDropdownOpen(true);
@@ -190,9 +218,11 @@ export function TagsInput({
         )}
       </div>
 
-      {isInvalid && (
+      {hasInvalidError && (
         <p id="tags-invalid" role="alert" className="text-[11px] text-destructive">
-          {t("editor.tag_invalid")}
+          {invalidTags.length > 0
+            ? `${invalidTags.join(", ")} — ${t("editor.tag_invalid")}`
+            : t("editor.tag_invalid")}
         </p>
       )}
 

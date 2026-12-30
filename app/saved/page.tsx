@@ -126,7 +126,7 @@ export default async function SavedPage(props: SavedPageProps) {
 
   return (
     <div className="min-h-[calc(100vh-3.5rem)] divide-y divide-border/60">
-      <header className="sticky top-14 md:top-0 z-10 bg-background/90 backdrop-blur-md px-4 sm:px-6 py-3 border-b border-border/60 flex items-center justify-between">
+      <header className="sticky top-14 md:top-0 z-20 bg-background/95 backdrop-blur-md px-4 sm:px-6 py-3 border-b border-border/60 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Bookmark className="w-4 h-4 text-primary" />
           <h1 className="text-sm font-semibold text-foreground">{t("saved.title")}</h1>

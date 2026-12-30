@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 import { PostComposerFields } from "@/components/editor/post-composer-fields";
 import { PostTargetField, type PostTargetValue } from "@/components/editor/post-target-field";
+import { findInvalidTags } from "@/components/editor/tags-input";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { useTranslation } from "@/lib/i18n";
@@ -42,6 +43,12 @@ export default function NewPostPage() {
     if (e) e.preventDefault();
     if (isSubmitting) return;
     if (!title.trim() || !body.trim()) return;
+    const invalidTags = findInvalidTags(tags);
+    if (invalidTags.length > 0) {
+      toast.error(`${invalidTags.join(", ")} — ${t("editor.tag_invalid")}`);
+      document.querySelector('[data-invalid="true"]')?.scrollIntoView?.({ block: "center" });
+      return;
+    }
 
     setIsSubmitting(true);
     try {

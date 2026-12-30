@@ -4,6 +4,7 @@ import { Loader2, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { PostComposerFields } from "@/components/editor/post-composer-fields";
+import { findInvalidTags } from "@/components/editor/tags-input";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -35,6 +36,12 @@ export function MobileComposeSheet() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (isSubmitting || !title.trim() || !body.trim()) return;
+    const invalidTags = findInvalidTags(tags);
+    if (invalidTags.length > 0) {
+      toast.error(`${invalidTags.join(", ")} — ${t("editor.tag_invalid")}`);
+      document.querySelector('[data-invalid="true"]')?.scrollIntoView?.({ block: "center" });
+      return;
+    }
     setIsSubmitting(true);
     try {
       const formData = new FormData();
