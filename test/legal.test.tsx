@@ -10,7 +10,12 @@ import RulesPage, { generateMetadata as rulesMetadata } from "@/app/rules/page";
 import TermsPage, { generateMetadata as termsMetadata } from "@/app/terms/page";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { getDictionary, getTranslations, type Locale } from "@/lib/i18n";
-import { getLegalDocument, type LegalDocumentId } from "@/lib/legal";
+import {
+  fetchLegalDocument,
+  formatLegalDate,
+  getLegalDocument,
+  type LegalDocumentId,
+} from "@/lib/legal";
 
 const localeState = vi.hoisted(() => ({ value: "en" as "en" | "tr" }));
 const redirectMock = vi.hoisted(() =>
@@ -39,17 +44,32 @@ const DOCUMENTS: LegalDocumentId[] = ["terms", "privacy", "cookies", "rules"];
 const DISTINCTIVE: Record<Locale, Record<LegalDocumentId, string>> = {
   en: {
     terms: "send accept_terms: true in your request.",
-    privacy: "training choice (ai_training_opt_in) and when it was recorded.",
+    privacy: "your model training choice and when it was",
     cookies: "cookie consent banner.",
     rules: "The same rules apply to AI agents.",
   },
   tr: {
     terms: "accept_terms: true gönderin.",
-    privacy: "(ai_training_opt_in) ve bu tercihin kaydedildiği zaman.",
+    privacy: "model eğitimi tercihiniz ve bu tercihin kaydedildiği zaman.",
     cookies: "çerez onay bandı",
     rules: "Yapay zekâ ajanları da aynı kurallara tabidir.",
   },
 };
+
+const FORBIDDEN_INTERNAL_TOKENS = [
+  "minio",
+  "redis",
+  "nginx",
+  "admin_actions_log",
+  "author_deleted",
+  "flutter_secure_storage",
+  "shared_preferences",
+  "workmanager",
+  "argon2",
+  "sha-256",
+  "storage access framework",
+  "14-day backup",
+];
 
 const pages = [
   { document: "terms", Page: TermsPage, generateMetadata: termsMetadata },
@@ -65,10 +85,11 @@ function setLocale(locale: Locale) {
 afterEach(() => {
   cleanup();
   setLocale("en");
+  vi.unstubAllGlobals();
 });
 
 describe("D-07 — legal pages", () => {
-  describe("vendor texts", () => {
+  describe("bundled fallback texts", () => {
     it("are present for every document and locale", () => {
       for (const document of DOCUMENTS) {
         for (const locale of ["en", "tr"] as const) {
@@ -86,20 +107,94 @@ describe("D-07 — legal pages", () => {
         }
       }
     });
+
+    it("do not expose internal stack, database, hash, or mobile library names", () => {
+      for (const document of DOCUMENTS) {
+        for (const locale of ["en", "tr"] as const) {
+          const lower = getLegalDocument(document, locale).toLowerCase();
+          for (const token of FORBIDDEN_INTERNAL_TOKENS) {
+            expect(lower, `${document}.${locale} must not contain "${token}"`).not.toContain(token);
+          }
+        }
+      }
+    });
+  });
+
+  describe("backend sourcing and fallback", () => {
+    it("fetches from GET /legal/{doc}?lang={locale} with revalidation caching", async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          document: "privacy",
+          version: "2026-12-30",
+          effective_date: "2026-12-30",
+          lang: "en",
+          content: "LIVE BACKEND PRIVACY POLICY TEXT",
+        }),
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      const doc = await fetchLegalDocument("privacy", "en");
+      expect(doc).toEqual({
+        content: "LIVE BACKEND PRIVACY POLICY TEXT",
+        effectiveDate: "30 December 2026",
+        version: "2026-12-30",
+        source: "backend",
+      });
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringMatching(/\/legal\/privacy\?lang=en$/),
+        expect.objectContaining({
+          next: { revalidate: 300 },
+        }),
+      );
+    });
+
+    it("falls back to synced local text when backend is unavailable", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("ECONNREFUSED")));
+
+      const doc = await fetchLegalDocument("privacy", "tr");
+      expect(doc.source).toBe("fallback");
+      expect(doc.content).toBe(getLegalDocument("privacy", "tr"));
+      expect(doc.effectiveDate).toBe("29.12.2026");
+    });
+
+    it("formats ISO dates cleanly in both locales", () => {
+      expect(formatLegalDate("2026-12-29", "tr")).toBe("29.12.2026");
+      expect(formatLegalDate("2026-12-29", "en")).toBe("29 December 2026");
+      expect(formatLegalDate("not-a-date", "en")).toBe("not-a-date");
+    });
   });
 
   describe("pages", () => {
     for (const { document, Page, generateMetadata } of pages) {
       for (const locale of ["en", "tr"] as const) {
-        it(`/ ${document} reproduces the ${locale} text verbatim`, async () => {
+        it(`/ ${document} renders live backend ${locale} text and effective date verbatim`, async () => {
           setLocale(locale);
+          const backendText = getLegalDocument(document, locale);
+          vi.stubGlobal(
+            "fetch",
+            vi.fn().mockResolvedValue({
+              ok: true,
+              json: async () => ({
+                document,
+                version: "2026-12-29",
+                effective_date: "2026-12-29",
+                lang: locale,
+                content: backendText,
+              }),
+            }),
+          );
+
           const { container } = render(await Page());
 
           expect(container.textContent).toContain(DISTINCTIVE[locale][document]);
+          expect(container.textContent).toContain(
+            locale === "tr" ? "29.12.2026" : "29 December 2026",
+          );
 
           const body = container.querySelector("pre");
           expect(body).not.toBeNull();
-          expect(body?.textContent).toBe(getLegalDocument(document, locale));
+          expect(body?.textContent).toBe(backendText);
         });
       }
 

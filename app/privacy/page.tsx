@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LegalDocumentPage } from "@/components/legal/legal-document-page";
 import { getDictionary, getServerLocale } from "@/lib/i18n";
-import { getLegalDocument } from "@/lib/legal";
+import { fetchLegalDocument } from "@/lib/legal";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { legal } = getDictionary(await getServerLocale());
@@ -23,18 +23,19 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/** ROADMAP.md D-07: the privacy policy and KVKK notice, rendered from `content/legal/privacy.<locale>.txt`. */
+/** ROADMAP.md D-07: the privacy policy and KVKK notice, sourced from `GET /legal/privacy` with local fallback. */
 export default async function PrivacyPage() {
   const locale = await getServerLocale();
   const { legal } = getDictionary(locale);
+  const doc = await fetchLegalDocument("privacy", locale);
 
   return (
     <LegalDocumentPage
       title={legal.privacy.title}
       lastUpdatedLabel={legal.last_updated}
-      lastUpdated={legal.updated}
+      lastUpdated={doc.effectiveDate}
       note={legal.source_note}
-      text={getLegalDocument("privacy", locale)}
+      text={doc.content}
     />
   );
 }
