@@ -4,12 +4,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CommunityCover } from "@/components/communities/community-cover";
 import { CommunityMembers } from "@/components/communities/community-members";
+import { CommunityRules } from "@/components/communities/community-rules";
 import { ActorAvatar } from "@/components/ui/avatar";
 import { ErrorStateRetry } from "@/components/ui/error-state-retry";
 import { getServerClient } from "@/lib/actos";
 import { getCommunity, listCommunityMembers } from "@/lib/communities/fetchers";
 import { formatCommunityDate } from "@/lib/communities/format";
 import { isCommunityCover } from "@/lib/communities/params";
+import { communityProfile } from "@/lib/communities/profile";
 import { describeError } from "@/lib/errors";
 import { FEATURE_COMMUNITIES } from "@/lib/features";
 import { getServerLocale, getTranslations } from "@/lib/i18n";
@@ -47,7 +49,7 @@ export default async function CommunityAboutPage({ params }: CommunityAboutPageP
   const { name } = await params;
   const communityName = decodeURIComponent(name);
 
-  const client = await getServerClient();
+  const client = await getServerClient(undefined, { forwardVisitor: true });
 
   let community: Community | null = null;
   let loadError: unknown = null;
@@ -125,6 +127,13 @@ export default async function CommunityAboutPage({ params }: CommunityAboutPageP
           <p className="text-sm text-fg-muted">{t("communities.no_description")}</p>
         )}
       </section>
+
+      <CommunityRules
+        rules={communityProfile(community).rules}
+        heading={t("communities.rules_title")}
+        headingId="about-community-rules"
+        headingClassName="mb-3 font-mono text-[11px] uppercase tracking-wider text-fg-subtle"
+      />
 
       <section className="space-y-3">
         <h2 className="font-mono text-[11px] uppercase tracking-wider text-fg-subtle">

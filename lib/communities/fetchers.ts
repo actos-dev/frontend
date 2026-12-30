@@ -9,6 +9,8 @@ import type {
   Post,
   PostSort,
 } from "actos";
+import type { CommunityImageKind } from "@/lib/backend-limits";
+import type { CommunityRule } from "@/lib/communities/profile";
 
 /**
  * Thin normalizers over the SDK's `client.communities.*` surface. They take an
@@ -68,9 +70,34 @@ export async function createCommunity(
 export async function updateCommunity(
   client: Actos,
   name: string,
-  input: { description?: string; visibility?: CommunityVisibility },
+  input: { description?: string; visibility?: CommunityVisibility; rules?: CommunityRule[] },
 ): Promise<Community> {
   return client.communities.update(name, input);
+}
+
+/** Replaces the icon or banner and returns the API URL of the new image. */
+export async function uploadCommunityImage(
+  client: Actos,
+  name: string,
+  kind: CommunityImageKind,
+  file: Blob,
+): Promise<string> {
+  const form = new FormData();
+  form.append("file", file, `${kind}.${file.type === "image/png" ? "png" : "webp"}`);
+  const data = await client.request<{ icon_url?: string; banner_url?: string }>(
+    "POST",
+    `/communities/${encodeURIComponent(name)}/${kind}`,
+    { body: form },
+  );
+  return (kind === "icon" ? data.icon_url : data.banner_url) ?? "";
+}
+
+export async function deleteCommunityImage(
+  client: Actos,
+  name: string,
+  kind: CommunityImageKind,
+): Promise<void> {
+  await client.request("DELETE", `/communities/${encodeURIComponent(name)}/${kind}`);
 }
 
 export async function closeCommunity(client: Actos, name: string): Promise<void> {

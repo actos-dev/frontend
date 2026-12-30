@@ -8,14 +8,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
-import { validateCommunityName } from "@/lib/communities/validation";
+import {
+  lowercaseAscii,
+  type NameIssue,
+  nameIssueMessage,
+  nameIssuesFromProblem,
+  validateCommunityName,
+} from "@/lib/communities/validation";
 import { useTranslation } from "@/lib/i18n";
 import { isAuthenticationProblem } from "@/lib/query/http";
 import { cn } from "@/lib/utils";
 
 /**
- * `/c/new`. The name is validated optimistically with the same rules the API
- * enforces (the username format plus the reserved list). The visibility choice
+ * `/c/new`. The exact name rule is always shown and checked as the user types,
+ * with the same reasons the API reports (the API stays the authority). The visibility choice
  * is a one-way door, so the warning is attached to the option itself, not
  * buried in a tooltip.
  *
@@ -33,18 +39,14 @@ export function CommunityCreateForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const [serverNameIssues, setServerNameIssues] = useState<NameIssue[]>([]);
+
   const validation = useMemo(() => validateCommunityName(name), [name]);
   const showNameStatus = name.trim().length > 0;
-
-  const nameStatusText = (() => {
-    if (!showNameStatus) return t("communities.create_form.name_hint");
-    if (!validation.ok) {
-      return validation.error === "reserved"
-        ? t("communities.create_form.name_error_reserved")
-        : t("communities.create_form.name_error_invalid");
-    }
-    return t("communities.create_form.name_hint");
-  })();
+  // What the API said about the submitted name wins until the name is edited.
+  const nameIssues =
+    serverNameIssues.length > 0 ? serverNameIssues : showNameStatus ? validation.issues : [];
+  const nameStatusText = nameIssues.map((issue) => nameIssueMessage(issue, t)).join(" ");
 
   const canSubmit =
     validation.ok &&
@@ -56,14 +58,8 @@ export function CommunityCreateForm() {
     event.preventDefault();
     setErrorMessage(null);
 
-    if (!validation.ok) {
-      setErrorMessage(
-        validation.error === "reserved"
-          ? t("communities.create_form.name_error_reserved")
-          : t("communities.create_form.name_error_invalid"),
-      );
-      return;
-    }
+    // The message is already under the field.
+    if (!validation.ok) return;
     if (!description.trim()) {
       setErrorMessage(t("communities.create_form.description_hint"));
       return;
@@ -87,10 +83,18 @@ export function CommunityCreateForm() {
           router.push("/login?returnUrl=/c/new");
           return;
         }
-        if (res.status === 400 && /3 communities|at most 3|limit/i.test(data?.detail || "")) {
+        const nameProblems = nameIssuesFromProblem(data?.errors);
+        const limitReached =
+          Array.isArray(data?.errors) &&
+          data.errors.some(
+            (issue: { reason?: unknown }) => issue?.reason === "community_limit_reached",
+          );
+        if (limitReached) {
           setErrorMessage(t("communities.create_form.error_limit"));
         } else if (res.status === 409) {
-          setErrorMessage(t("communities.create_form.name_taken"));
+          setServerNameIssues([{ reason: "already_taken", invalidChars: [] }]);
+        } else if (nameProblems.length > 0) {
+          setServerNameIssues(nameProblems);
         } else {
           setErrorMessage(data?.detail || t("communities.create_form.error_generic"));
         }
@@ -125,19 +129,26 @@ export function CommunityCreateForm() {
             data-testid="community-name-input"
             value={name}
             onChange={(event) => {
-              setName(event.target.value.toLowerCase());
+              setName(lowercaseAscii(event.target.value));
+              setServerNameIssues([]);
               if (errorMessage) setErrorMessage(null);
             }}
             placeholder={t("communities.create_form.name_placeholder")}
             autoComplete="off"
             spellCheck={false}
+            aria-invalid={nameIssues.length > 0 || undefined}
+            aria-describedby="community-name-rule community-name-status"
             className="font-mono"
           />
         </div>
+        <p id="community-name-rule" className="text-xs text-fg-muted">
+          {t("communities.create_form.name_hint")}
+        </p>
         <p
+          id="community-name-status"
           data-testid="community-name-status"
           aria-live="polite"
-          className={cn("text-xs", !validation.ok ? "text-danger" : "text-fg-muted")}
+          className="text-xs text-danger"
         >
           {nameStatusText}
         </p>

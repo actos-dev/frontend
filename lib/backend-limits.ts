@@ -21,3 +21,24 @@ export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
 /** `crates/actos-api/src/routes/posts.rs`: `CREATE_CONTENT_BODY_LIMIT`. */
 export const MAX_MULTIPART_BYTES = 34 * 1024 * 1024;
+
+/** `crates/actos-core/src/community.rs`: `validate_rules`. Lengths are in code points. */
+export const COMMUNITY_MAX_RULES = 10;
+export const COMMUNITY_RULE_TITLE_MAX = 100;
+export const COMMUNITY_RULE_DESCRIPTION_MAX = 500;
+
+/** `crates/actos-core/src/media.rs`: `ALLOWED_MIME_TYPES`. */
+export const IMAGE_UPLOAD_TYPES: readonly string[] = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+];
+
+/** `crates/actos-core/src/community_media.rs`: `Slot::size`, the largest stored size. */
+export const COMMUNITY_IMAGE_SIZES = {
+  icon: { width: 512, height: 512 },
+  banner: { width: 1500, height: 500 },
+} as const;
+
+export type CommunityImageKind = keyof typeof COMMUNITY_IMAGE_SIZES;

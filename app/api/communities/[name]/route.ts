@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getServerClient } from "@/lib/actos";
 import { getCommunity, updateCommunity } from "@/lib/communities/fetchers";
 import { isCommunityVisibility } from "@/lib/communities/params";
+import { type CommunityRule, parseRules } from "@/lib/communities/profile";
 import { apiErrorResponse } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +47,8 @@ export async function GET(_req: NextRequest, { params }: RouteParams) {
 
 /**
  * PATCH /api/communities/[name]
- * Edits the description and/or flips visibility. The move is one-way
+ * Edits the description, the rules and/or flips visibility. `rules` replaces the
+ * whole list (`[]` clears it) and is left alone when omitted. The move is one-way
  * (public to private only); a private-to-public request is passed through so
  * the API's 400 is what the user sees, never an invented success. A
  * visibility-only patch omits `description` entirely (the backend treats an
@@ -64,7 +66,11 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
     }
 
     const body = await req.json().catch(() => ({}));
-    const input: { description?: string; visibility?: "public" | "private" } = {};
+    const input: {
+      description?: string;
+      visibility?: "public" | "private";
+      rules?: CommunityRule[];
+    } = {};
 
     if (typeof body?.description === "string") {
       input.description = body.description.trim();
@@ -80,7 +86,26 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
       input.visibility = body.visibility;
     }
 
-    if (input.description === undefined && input.visibility === undefined) {
+    if (body?.rules !== undefined) {
+      const rules = parseRules(body.rules);
+      if (!rules) {
+        return apiErrorResponse(
+          { code: "VALIDATION_FAILED", status: 400 },
+          {
+            status: 400,
+            fallbackMessage:
+              "Up to 10 rules, each with a title of 1-100 characters and an optional description of up to 500.",
+          },
+        );
+      }
+      input.rules = rules;
+    }
+
+    if (
+      input.description === undefined &&
+      input.visibility === undefined &&
+      input.rules === undefined
+    ) {
       return apiErrorResponse(
         { code: "VALIDATION_FAILED", status: 400 },
         { status: 400, fallbackMessage: "Nothing to update." },

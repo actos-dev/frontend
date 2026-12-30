@@ -34,15 +34,66 @@ export const RESERVED_COMMUNITY_NAMES: readonly string[] = [
 
 export type HandleValidationError = "invalid" | "reserved" | null;
 
+/** The reason codes the API reports for a community name in `errors[].reason`. */
+export const NAME_ISSUE_REASONS = [
+  "reserved_name",
+  "too_short",
+  "too_long",
+  "non_ascii_characters",
+  "uppercase_characters",
+  "invalid_characters",
+  "already_taken",
+] as const;
+
+export type NameIssueReason = (typeof NAME_ISSUE_REASONS)[number];
+
+export interface NameIssue {
+  reason: NameIssueReason;
+  invalidChars: string[];
+}
+
 export interface HandleValidation {
   ok: boolean;
   normalized: string;
   error: HandleValidationError;
+  /** Every broken rule, in the order the API reports them. */
+  issues: NameIssue[];
 }
 
-/** Lowercases and trims a handle the same way the API normalizes it. */
+const INVISIBLE = /[\u200B-\u200D\u2060\uFEFF\u00AD\u202A-\u202E\u2066-\u2069]/g;
+const MAX_REPORTED_CHARS = 16;
+
+/** Lowercases A-Z only, so that no non-ASCII letter is silently turned into an ASCII one. */
+export function lowercaseAscii(raw: string): string {
+  return raw.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+}
+
+/** Trims and normalizes like the API does, plus the ASCII lowercasing the web offers. */
 export function normalizeHandle(raw: string): string {
-  return raw.trim().toLowerCase();
+  return lowercaseAscii(raw.replace(INVISIBLE, "").normalize("NFC").trim());
+}
+
+function characterIssues(characters: string[]): NameIssue[] {
+  const nonAscii = new Set<string>();
+  const uppercase = new Set<string>();
+  const invalid = new Set<string>();
+
+  for (const char of characters) {
+    if (/^[a-z0-9_]$/.test(char)) continue;
+    const bucket =
+      (char.codePointAt(0) ?? 0) > 127 ? nonAscii : /^[A-Z]$/.test(char) ? uppercase : invalid;
+    if (bucket.size < MAX_REPORTED_CHARS) bucket.add(char);
+  }
+
+  return (
+    [
+      ["non_ascii_characters", nonAscii],
+      ["uppercase_characters", uppercase],
+      ["invalid_characters", invalid],
+    ] as const
+  )
+    .filter(([, bucket]) => bucket.size > 0)
+    .map(([reason, bucket]) => ({ reason, invalidChars: [...bucket] }));
 }
 
 /**
@@ -54,19 +105,52 @@ export function validateCommunityName(raw: string): HandleValidation {
   const normalized = normalizeHandle(raw);
 
   if (RESERVED_COMMUNITY_NAMES.includes(normalized)) {
-    return { ok: false, normalized, error: "reserved" };
+    return {
+      ok: false,
+      normalized,
+      error: "reserved",
+      issues: [{ reason: "reserved_name", invalidChars: [] }],
+    };
   }
 
-  if (!HANDLE_PATTERN.test(normalized)) {
-    return { ok: false, normalized, error: "invalid" };
+  const characters = [...normalized];
+  const issues: NameIssue[] = [];
+  if (characters.length < HANDLE_MIN_LENGTH) {
+    issues.push({ reason: "too_short", invalidChars: [] });
+  } else if (characters.length > HANDLE_MAX_LENGTH) {
+    issues.push({ reason: "too_long", invalidChars: [] });
   }
+  issues.push(...characterIssues(characters));
 
-  return { ok: true, normalized, error: null };
+  const ok = issues.length === 0;
+  return { ok, normalized, error: ok ? null : "invalid", issues };
 }
 
-/** The i18n key for a validation error, or `null` when the handle is valid. */
-export function handleErrorKey(error: HandleValidationError): string | null {
-  if (error === "invalid") return "communities.create_form.name_error_invalid";
-  if (error === "reserved") return "communities.create_form.name_error_reserved";
-  return null;
+/** Reads the name issues out of a problem body's `errors` array. */
+export function nameIssuesFromProblem(errors: unknown): NameIssue[] {
+  if (!Array.isArray(errors)) return [];
+  const issues: NameIssue[] = [];
+  for (const item of errors) {
+    if (!item || typeof item !== "object") continue;
+    const { field, reason, invalidChars } = item as Record<string, unknown>;
+    if (field !== "name" || !(NAME_ISSUE_REASONS as readonly unknown[]).includes(reason)) continue;
+    issues.push({
+      reason: reason as NameIssueReason,
+      invalidChars: Array.isArray(invalidChars)
+        ? invalidChars.filter((char): char is string => typeof char === "string")
+        : [],
+    });
+  }
+  return issues;
+}
+
+/** The localized sentence for one broken name rule. */
+export function nameIssueMessage(
+  issue: NameIssue,
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string {
+  const chars = issue.invalidChars
+    .map((char) => (char === " " ? t("communities.create_form.name_errors.space") : char))
+    .join(", ");
+  return t(`communities.create_form.name_errors.${issue.reason}`, { chars });
 }

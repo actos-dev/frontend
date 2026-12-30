@@ -10,6 +10,7 @@ import { SettingsForm } from "@/components/communities/mod/settings-form";
 import { BanDialog } from "@/components/mod/ban-dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { CommunityCapabilities } from "@/lib/communities/permissions";
+import type { CommunityRule } from "@/lib/communities/profile";
 import { useTranslation } from "@/lib/i18n";
 
 type ModTab = "applications" | "members" | "invitations" | "settings" | "permissions";
@@ -20,6 +21,9 @@ export interface CommunityModConsoleProps {
     description: string;
     visibility: string;
     ownerUsername: string;
+    iconUrl?: string | null;
+    bannerUrl?: string | null;
+    rules?: CommunityRule[];
   };
   capabilities: CommunityCapabilities;
   currentUsername: string;

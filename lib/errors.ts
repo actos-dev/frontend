@@ -72,6 +72,36 @@ export function describeError(error: unknown, fallbackStatus = 500): ErrorDetail
   return { status: fallbackStatus, code: "INTERNAL", requestId: null, retryAfter: null };
 }
 
+export interface ProblemFieldError {
+  field: string;
+  reason: string;
+  invalidChars: string[];
+}
+
+/**
+ * The field-level `errors` array of a validation problem, from the API's raw
+ * body or from a plain object. Only the machine-readable parts are passed on.
+ */
+function fieldErrorsOf(error: unknown): ProblemFieldError[] {
+  if (!error || typeof error !== "object") return [];
+  const source = error as { errors?: unknown; rawBody?: { errors?: unknown } | null };
+  const errors = source.rawBody?.errors ?? source.errors;
+  if (!Array.isArray(errors)) return [];
+  return errors.flatMap((item) => {
+    if (typeof item?.field !== "string" || typeof item?.reason !== "string") return [];
+    const chars: unknown = item.invalid_chars ?? item.invalidChars;
+    return [
+      {
+        field: item.field,
+        reason: item.reason,
+        invalidChars: Array.isArray(chars)
+          ? chars.filter((char): char is string => typeof char === "string")
+          : [],
+      },
+    ];
+  });
+}
+
 /**
  * Standard RFC 9457 Problem Details -> JSON error response generator for route handlers.
  * Guarantees strict Cache-Control: private headers to prevent sensitive data caching.
@@ -99,6 +129,8 @@ export function apiErrorResponse(
       options?.fallbackMessage ||
       "An unexpected error occurred.";
 
+  const fieldErrors = fieldErrorsOf(error);
+
   const problem: ProblemDetails = {
     type: `https://actos.dev/errors/${code.toLowerCase().replaceAll("_", "-")}`,
     title: code,
@@ -107,6 +139,7 @@ export function apiErrorResponse(
     detail,
     ...(requestId ? { requestId } : {}),
     ...(retryAfter !== null ? { retryAfter } : {}),
+    ...(fieldErrors.length > 0 ? { errors: fieldErrors } : {}),
   };
 
   return NextResponse.json(problem, {

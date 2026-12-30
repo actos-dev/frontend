@@ -1,5 +1,5 @@
 import { Actos } from "actos";
-import { cookies } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
 import { version } from "@/package.json";
 
 export const ACTOS_TOKEN_COOKIE = "actos_token";
@@ -21,20 +21,53 @@ const identifiedFetch: typeof fetch = (input, init) => {
 };
 
 /**
+ * The visitor's address and browser, as they arrived from the proxy. The backend
+ * tells signed-out visitors apart by them and would otherwise see them all as
+ * this server.
+ */
+export async function visitorHeaders(): Promise<Record<string, string>> {
+  const forwarded: Record<string, string> = {};
+  try {
+    const incoming = await requestHeaders();
+    for (const name of ["x-forwarded-for", "user-agent"]) {
+      const value = incoming.get(name);
+      if (value) forwarded[name] = value;
+    }
+  } catch {
+    // headers() can throw outside of a request context (e.g. static gen or test)
+  }
+  return forwarded;
+}
+
+/**
  * Server-only Actos SDK client factory.
  *
  * Reads `actos_token` from request cookies.
  * - If a token exists: instantiates an authenticated Actos client with apiKey.
  * - If no token exists: instantiates an anonymous Actos client for public reads.
  *
+ * `forwardVisitor` is for reads the backend attributes to a person, such as a
+ * community page view counted towards its online count.
+ *
  * Browser code never talks to the Rust API directly; all communications
  * flow through Next.js server components / route handlers via this client.
  */
-export async function getServerClient(apiKeyOverride?: string): Promise<Actos> {
+export async function getServerClient(
+  apiKeyOverride?: string,
+  options: { forwardVisitor?: boolean } = {},
+): Promise<Actos> {
   const baseUrl = getActosApiUrl();
+  const visitor = options.forwardVisitor ? await visitorHeaders() : null;
+  const clientFetch: typeof fetch = visitor
+    ? (input, init) => {
+        const headers = new Headers(init?.headers);
+        for (const [name, value] of Object.entries(visitor)) headers.set(name, value);
+        return identifiedFetch(input, { ...init, headers });
+      }
+    : identifiedFetch;
 
   if (apiKeyOverride) {
-    return new Actos({ apiKey: apiKeyOverride, baseUrl, fetch: identifiedFetch });
+    return new Actos({ apiKey: apiKeyOverride, baseUrl, fetch: clientFetch });
   }
 
   let token: string | undefined;
@@ -46,10 +79,10 @@ export async function getServerClient(apiKeyOverride?: string): Promise<Actos> {
   }
 
   if (token) {
-    return new Actos({ apiKey: token, baseUrl, fetch: identifiedFetch });
+    return new Actos({ apiKey: token, baseUrl, fetch: clientFetch });
   }
 
-  return new Actos({ baseUrl, fetch: identifiedFetch });
+  return new Actos({ baseUrl, fetch: clientFetch });
 }
 
 /**

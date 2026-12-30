@@ -1,10 +1,12 @@
 import type { Community } from "actos";
+import { CommunityRules } from "@/components/communities/community-rules";
 import { RightRail } from "@/components/layout/right-rail";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { getServerClient } from "@/lib/actos";
 import { getCommunity } from "@/lib/communities/fetchers";
 import { formatCommunityDate } from "@/lib/communities/format";
 import { isCommunityCover } from "@/lib/communities/params";
+import { communityProfile } from "@/lib/communities/profile";
 import { FEATURE_COMMUNITIES } from "@/lib/features";
 import { getServerLocale, getTranslations } from "@/lib/i18n";
 import { renderContent } from "@/lib/render/index";
@@ -39,7 +41,7 @@ export default async function CommunityRightRail({ params }: CommunityRightRailP
 
   let community: Community | null = null;
   try {
-    const client = await getServerClient();
+    const client = await getServerClient(undefined, { forwardVisitor: true });
     community = await getCommunity(client, communityName);
   } catch {
     // A missing or unreachable community leaves only the footer here.
@@ -87,6 +89,15 @@ export default async function CommunityRightRail({ params }: CommunityRightRailP
           </p>
         )}
       </section>
+
+      {isCover ? null : (
+        <CommunityRules
+          rules={communityProfile(community).rules}
+          heading={t("communities.rules_title")}
+          headingId="rail-community-rules"
+          headingClassName={HEADING_CLASS}
+        />
+      )}
 
       <SiteFooter t={t} />
     </RightRail>

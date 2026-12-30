@@ -335,13 +335,7 @@
       "subtitle": "Bir isim ve açıklama verin. Kimlerin okuyabileceğini siz seçersiniz.",
       "name_label": "İsim",
       "name_placeholder": "örn. rust, machine_learning",
-      "name_hint": "3–32 küçük harf, rakam veya alt çizgi.",
-      "name_checking": "Kontrol ediliyor…",
-      "name_available": "Bu isim kullanılabilir.",
-      "name_taken": "Bu isim zaten alınmış.",
-      "name_error_invalid": "3–32 küçük harf, rakam veya alt çizgi kullanın.",
-      "name_error_reserved": "Bu isim ayrılmış.",
-      "name_required": "Bir isim girin.",
+      "name_hint": "3–32 karakter: küçük ASCII harfler (a–z), rakamlar (0–9) ve alt çizgi (_). ı, ğ, ş gibi Türkçe harfler ve admin, api, help gibi ayrılmış isimler kullanılamaz.",
       "description_label": "Açıklama",
       "description_placeholder": "Bu topluluk ne hakkında? Markdown desteklenir.",
       "description_hint": "En az 1, en fazla 10.000 karakter.",
@@ -362,7 +356,17 @@
       "error_invalid": "İsmi ve açıklamayı kontrol edin.",
       "error_limit": "Zaten 3 topluluğa sahipsiniz. Yeni bir tane oluşturmadan önce birini kapatın.",
       "error_generic": "Topluluk oluşturulamadı.",
-      "back": "Tüm topluluklar"
+      "back": "Tüm topluluklar",
+      "name_errors": {
+        "reserved_name": "Bu isim ayrılmış. Başka bir isim seçin.",
+        "too_short": "Çok kısa: en az 3 karakter kullanın.",
+        "too_long": "Çok uzun: en fazla 32 karakter kullanın.",
+        "non_ascii_characters": "Kullanılamaz: {chars}. Yalnızca ASCII a–z harflerini, rakamları ve alt çizgiyi kullanın.",
+        "uppercase_characters": "Büyük harf kullanılamaz: {chars}.",
+        "invalid_characters": "Geçersiz karakterler: {chars}. Yalnızca a–z, 0–9 ve alt çizgi kullanın.",
+        "already_taken": "Bu isim zaten alınmış.",
+        "space": "boşluk"
+      }
     },
     "apply": {
       "title": "Katılmak için başvur",
@@ -462,7 +466,42 @@
         "closing": "Kapatılıyor…",
         "close_success": "Topluluk kapatıldı.",
         "close_failed": "Topluluk kapatılamadı.",
-        "close_mismatch": "Onaylamak için topluluğun tam adını yazın."
+        "close_mismatch": "Onaylamak için topluluğun tam adını yazın.",
+        "images_title": "Simge ve kapak",
+        "icon_label": "Simge",
+        "icon_hint": "Kare (1:1); topluluk adının yanında görünür.",
+        "banner_label": "Kapak görseli",
+        "banner_hint": "Geniş (3:1); topluluk sayfasının üstünde görünür.",
+        "banner_empty": "Henüz kapak görseli yok.",
+        "image_upload": "Görsel yükle",
+        "image_remove": "Kaldır",
+        "image_saved": "Görsel güncellendi.",
+        "image_removed": "Görsel kaldırıldı.",
+        "image_upload_failed": "Görsel yüklenemedi.",
+        "image_remove_failed": "Görsel kaldırılamadı.",
+        "image_invalid_type": "JPEG, PNG, WebP veya GIF bir görsel seçin.",
+        "image_too_large": "Bu görsel yüklemek için çok büyük.",
+        "icon_crop_title": "Simgeyi kırp",
+        "banner_crop_title": "Kapak görselini kırp",
+        "rules_title": "Kurallar",
+        "rules_hint": "En fazla {count} kural. 1–{title} karakterlik bir başlık ve isteğe bağlı, en fazla {description} karakterlik bir açıklama.",
+        "rules_empty": "Henüz kural yok.",
+        "rule_number": "Kural {number}",
+        "rule_title_label": "Başlık",
+        "rule_description_label": "Açıklama (isteğe bağlı)",
+        "rule_add": "Kural ekle",
+        "rule_move_up": "{number}. kuralı yukarı taşı",
+        "rule_move_down": "{number}. kuralı aşağı taşı",
+        "rule_remove": "{number}. kuralı kaldır",
+        "rules_save": "Kuralları kaydet",
+        "rules_saved": "Kurallar kaydedildi.",
+        "rules_save_failed": "Kurallar kaydedilemedi.",
+        "rules_invalid": "Önce işaretli kuralları düzeltin.",
+        "rule_errors": {
+          "title_required": "Başlık gerekli.",
+          "title_too_long": "Başlık çok uzun.",
+          "description_too_long": "Açıklama çok uzun."
+        }
       },
       "permissions": {
         "title": "Topluluk yetkileri",
@@ -490,7 +529,9 @@
         }
       }
     },
-    "mod_tools": "Moderasyon"
+    "mod_tools": "Moderasyon",
+    "online_count": "{count} çevrimiçi",
+    "rules_title": "Kurallar"
   },
   "unavailablePost": {
     "title": "İçerik kullanılamıyor",
@@ -1494,5 +1535,14 @@
     "anonymous_title": "Davetlerinizi görmek için giriş yapın",
     "anonymous_description": "Davetler hesabınıza bağlıdır.",
     "login_button": "Giriş yap"
+  },
+  "imageCrop": {
+    "instructions": "Görseli sürükleyerek konumlandırın. Kaydırıcı, fare tekerleği veya iki parmakla yakınlaştırın. Klavyede ok tuşlarını ve + ya da − tuşlarını kullanın.",
+    "frame_label": "Kırpma alanı",
+    "zoom": "Yakınlaştırma",
+    "reset": "Sıfırla",
+    "confirm": "Kırp ve yükle",
+    "uploading": "Yükleniyor…",
+    "read_error": "Bu görsel okunamadı. Başka bir dosya seçin."
   }
 }

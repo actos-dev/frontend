@@ -9,7 +9,9 @@ HTTP response with status >= 400 (see `fixtures.ts`).
 
 ## 1. Run a local backend
 
-You need a running Actos API (Postgres, Redis, MinIO). Its default
+You need a running Actos API (Postgres, Redis, the separate `presence` Redis,
+MinIO). The presence instance counts who is viewing a community; point the API
+at it with `COMMUNITY_PRESENCE_REDIS_URL`. The API's default
 registration and write rate limits are tuned for production traffic, not for
 a script that registers 10 accounts and creates a dozen posts back-to-back —
 override them when starting the backend for this suite, for example:

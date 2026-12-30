@@ -62,7 +62,11 @@ export async function POST(req: NextRequest) {
     const validation = validateCommunityName(name);
     if (!validation.ok) {
       return apiErrorResponse(
-        { code: "VALIDATION_FAILED", status: 400 },
+        {
+          code: "VALIDATION_FAILED",
+          status: 400,
+          errors: validation.issues.map((issue) => ({ field: "name", ...issue })),
+        },
         {
           status: 400,
           fallbackMessage:
