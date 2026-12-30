@@ -12,6 +12,7 @@ import {
   type CommunityImageKind,
   IMAGE_UPLOAD_TYPES,
 } from "@/lib/backend-limits";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { mapErrorCodeToMessage } from "@/lib/error-codes";
 import { useTranslation } from "@/lib/i18n";
 
@@ -86,8 +87,8 @@ function ImageField({
       setFile(null);
       toast.success(t("communities.mod.settings.image_saved"));
       router.refresh();
-    } catch {
-      toast.error(fallback);
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, fallback));
     } finally {
       setBusy(null);
     }
@@ -106,8 +107,8 @@ function ImageField({
       setUrl(null);
       toast.success(t("communities.mod.settings.image_removed"));
       router.refresh();
-    } catch {
-      toast.error(fallback);
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, fallback));
     } finally {
       setBusy(null);
     }

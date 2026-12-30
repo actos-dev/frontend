@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DISPLAY_NAME_MAX } from "@/lib/backend-limits";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { downloadRecoveryFile, generateRecoveryFileContent } from "@/lib/recovery-file";
 import { useSessionStore } from "@/lib/stores/session-store";
@@ -218,8 +219,8 @@ function RegisterWizard() {
 
       // Move to Step 2
       setStep(2);
-    } catch {
-      setStep1Error(t("errors.NETWORK_ERROR"));
+    } catch (error) {
+      setStep1Error(networkAwareMessage(error, t, t("errors.NETWORK_ERROR")));
     } finally {
       setStep1Loading(false);
     }
@@ -302,8 +303,8 @@ function RegisterWizard() {
       } else {
         setVerifyError(loginRes.error || t("auth.register.session_error"));
       }
-    } catch {
-      setVerifyError(t("errors.NETWORK_ERROR"));
+    } catch (error) {
+      setVerifyError(networkAwareMessage(error, t, t("errors.NETWORK_ERROR")));
     } finally {
       setVerifying(false);
     }
@@ -407,7 +408,13 @@ function RegisterWizard() {
 
       finishOnboarding();
     } catch (error) {
-      setOnboardingError(error instanceof Error ? error.message : t("auth.register.profile_error"));
+      setOnboardingError(
+        networkAwareMessage(
+          error,
+          t,
+          error instanceof Error ? error.message : t("auth.register.profile_error"),
+        ),
+      );
     } finally {
       setOnboardingSaving(false);
     }

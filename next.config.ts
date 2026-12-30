@@ -45,6 +45,10 @@ const nextConfig: NextConfig = {
   // Next's TypeScript CLI path; the explicit `pnpm typecheck` gate remains.
   experimental: {
     useTypeScriptCli: false,
+    // Keeps a client navigation pending while offline and retries it, instead
+    // of falling back to a full page load that replaces the current content
+    // with the browser's own error page.
+    useOffline: true,
     // Because `proxy.ts` exists, Next buffers request bodies and silently cuts
     // them at 10 MB by default, which breaks multi-photo uploads.
     proxyClientMaxBodySize: MAX_MULTIPART_BYTES,

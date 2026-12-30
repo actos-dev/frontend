@@ -7,6 +7,7 @@ import { ActorAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 
 type Status = "pending" | "accepted" | "rejected";
@@ -53,8 +54,8 @@ export function ApplicationsQueue({
       const items: Application[] = data.applications || [];
       setApplications((current) => (cursor ? [...current, ...items] : items));
       setNextCursor(data.nextCursor ?? null);
-    } catch {
-      toast.error(t("communities.mod.applications.action_failed"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("communities.mod.applications.action_failed")));
     } finally {
       setIsLoading(false);
     }
@@ -84,8 +85,8 @@ export function ApplicationsQueue({
           ? t("communities.mod.applications.approve_success")
           : t("communities.mod.applications.reject_success"),
       );
-    } catch {
-      toast.error(t("communities.mod.applications.action_failed"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("communities.mod.applications.action_failed")));
     } finally {
       setBusyId(null);
     }

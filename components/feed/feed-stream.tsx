@@ -5,12 +5,14 @@ import type { Post } from "actos";
 import { ArrowUp, MessageSquarePlus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PostCard } from "@/components/feed/post-card";
+import { OfflineState } from "@/components/offline/offline-state";
 import { LoadMore } from "@/components/pagination/load-more";
 import { useInfiniteSentinel } from "@/components/pagination/use-infinite-sentinel";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonPostCard } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
+import { isQueryUnreachable } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { feedQueryOptions, normalizeFeedFilters } from "@/lib/query/queries";
 import type { FeedQueryPage } from "@/lib/query/types";
@@ -167,6 +169,10 @@ export function FeedStream({
     enabled: Boolean(feed.hasNextPage && !feed.isFetching && !pendingNewData),
     onIntersect: loadMore,
   });
+
+  if (posts.length === 0 && isQueryUnreachable(feed)) {
+    return <OfflineState onRetry={() => feed.refetch()} />;
+  }
 
   if (feed.isPending && posts.length === 0) {
     return (

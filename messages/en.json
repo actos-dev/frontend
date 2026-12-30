@@ -1544,5 +1544,15 @@
     "confirm": "Crop and upload",
     "uploading": "Uploading…",
     "read_error": "This image could not be read. Choose another file."
+  },
+  "offline": {
+    "banner": "Can't reach the server. Reconnecting…",
+    "restored": "Connection restored.",
+    "title": "You're offline",
+    "description": "This could not be loaded. It will load by itself when the connection returns.",
+    "retry": "Try again",
+    "checking": "Checking…",
+    "waiting": "Waiting for connection",
+    "action_failed": "The server can't be reached. Try again when the connection returns."
   }
 }

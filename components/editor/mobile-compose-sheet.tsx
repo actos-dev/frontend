@@ -17,6 +17,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { useEditorDraftStore } from "@/lib/stores/editor-draft";
 
@@ -65,8 +66,8 @@ export function MobileComposeSheet() {
       toast.success(t("editor.success_created"));
       const post = result.data;
       router.push(post?.id ? `/posts/${post.id}${post.slug ? `/${post.slug}` : ""}` : "/");
-    } catch {
-      toast.error(t("states.publishFailed"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("states.publishFailed")));
     } finally {
       setIsSubmitting(false);
     }

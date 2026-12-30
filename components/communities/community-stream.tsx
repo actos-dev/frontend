@@ -7,6 +7,7 @@ import { PostCard } from "@/components/feed/post-card";
 import { LoadMore } from "@/components/pagination/load-more";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { syncCursorToUrl } from "@/lib/pagination";
 import { useSessionStore } from "@/lib/stores/session-store";
@@ -107,8 +108,8 @@ export function CommunityStream({
           setVotesPrincipalId(viewerId);
         }
       }
-    } catch {
-      toast.error(t("communities.feed_load_more_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("communities.feed_load_more_error")));
     } finally {
       setIsLoadingMore(false);
     }

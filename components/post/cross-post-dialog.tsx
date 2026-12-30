@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { isAuthenticationProblem } from "@/lib/query/http";
 import { useSessionStore } from "@/lib/stores/session-store";
@@ -92,8 +93,8 @@ export function CrossPostDialog({ post, open, onOpenChange }: CrossPostDialogPro
         router.push(created.slug ? `/posts/${created.id}/${created.slug}` : `/posts/${created.id}`);
       }
       router.refresh();
-    } catch {
-      setErrorMessage(t("editor.cross_post_failed"));
+    } catch (error) {
+      setErrorMessage(networkAwareMessage(error, t, t("editor.cross_post_failed")));
     } finally {
       setIsSubmitting(false);
     }

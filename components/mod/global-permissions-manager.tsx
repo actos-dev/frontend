@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
 import { GLOBAL_PERMISSION_VOCABULARY } from "@/lib/communities/permissions";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 
 /**
@@ -55,8 +56,8 @@ export function GlobalPermissionsManager() {
             }),
       );
       setUsername("");
-    } catch {
-      const message = t("moderation.permissions.request_error");
+    } catch (error) {
+      const message = networkAwareMessage(error, t, t("moderation.permissions.request_error"));
       setErrorMessage(message);
       toast.error(message);
     } finally {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useIsOffline } from "@/lib/connectivity";
 
 interface UseInfiniteSentinelOptions {
   enabled: boolean;
@@ -11,16 +12,20 @@ interface UseInfiniteSentinelOptions {
 export function useInfiniteSentinel({ enabled, onIntersect }: UseInfiniteSentinelOptions) {
   const sentinelRef = useRef<HTMLDivElement>(null);
   const callbackRef = useRef(onIntersect);
-  const enabledRef = useRef(enabled);
+  // Offline, a next-page request cannot finish; observing again on recovery
+  // loads it if the sentinel is still in view.
+  const offline = useIsOffline();
+  const active = enabled && !offline;
+  const enabledRef = useRef(active);
 
   useEffect(() => {
     callbackRef.current = onIntersect;
-    enabledRef.current = enabled;
-  }, [enabled, onIntersect]);
+    enabledRef.current = active;
+  }, [active, onIntersect]);
 
   useEffect(() => {
     const target = sentinelRef.current;
-    if (!enabled || !target || typeof IntersectionObserver === "undefined") return;
+    if (!active || !target || typeof IntersectionObserver === "undefined") return;
 
     let requestPending = false;
     const observer = new IntersectionObserver(
@@ -38,7 +43,7 @@ export function useInfiniteSentinel({ enabled, onIntersect }: UseInfiniteSentine
 
     observer.observe(target);
     return () => observer.disconnect();
-  }, [enabled]);
+  }, [active]);
 
   return sentinelRef;
 }

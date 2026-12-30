@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { isAuthenticationProblem } from "@/lib/query/http";
 import { useSessionStore } from "@/lib/stores/session-store";
@@ -73,8 +74,9 @@ export function CommunityJoinButton({
           : t("communities.leave_success", { name }),
       );
       router.refresh();
-    } catch {
-      toast.error(nextIsMember ? t("communities.join_failed") : t("communities.leave_failed"));
+    } catch (error) {
+      const fallback = nextIsMember ? t("communities.join_failed") : t("communities.leave_failed");
+      toast.error(networkAwareMessage(error, t, fallback));
     } finally {
       setIsSubmitting(false);
     }

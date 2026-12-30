@@ -6,9 +6,11 @@ import { ArrowDownUp, MessageSquare, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CommentForm } from "@/components/comments/comment-form";
 import { CommentNodeComponent } from "@/components/comments/comment-node";
+import { OfflineState } from "@/components/offline/offline-state";
 import { LoadMore } from "@/components/pagination/load-more";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { isQueryUnreachable, useIsOffline } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query/keys";
 import { commentQueryOptions } from "@/lib/query/queries";
@@ -176,6 +178,8 @@ export function CommentTree({
   });
   const comments = commentsQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const isLoadingSort = commentsQuery.isFetching && !commentsQuery.isFetchingNextPage;
+  const offline = useIsOffline();
+  const unreachable = comments.length === 0 && isQueryUnreachable(commentsQuery);
 
   const updateCachedComments = useCallback(
     (updater: (nodes: CommentNodeType[]) => CommentNodeType[], firstPageOnly = false) => {
@@ -323,7 +327,7 @@ export function CommentTree({
             variant={sort === "top" ? "default" : "ghost"}
             size="sm"
             onClick={() => handleSortChange("top")}
-            disabled={isLoadingSort}
+            disabled={isLoadingSort || offline}
             className="h-7 px-2.5 text-xs font-medium"
             data-testid="sort-top"
           >
@@ -336,7 +340,7 @@ export function CommentTree({
             variant={sort === "new" ? "default" : "ghost"}
             size="sm"
             onClick={() => handleSortChange("new")}
-            disabled={isLoadingSort}
+            disabled={isLoadingSort || offline}
             className="h-7 px-2.5 text-xs font-medium"
             data-testid="sort-new"
           >
@@ -394,7 +398,8 @@ export function CommentTree({
           {t("comments.refresh_error")}
         </p>
       )}
-      {commentsQuery.isError && comments.length === 0 && (
+      {unreachable && <OfflineState onRetry={() => commentsQuery.refetch()} />}
+      {commentsQuery.isError && comments.length === 0 && !unreachable && (
         <Button type="button" variant="outline" onClick={() => commentsQuery.refetch()}>
           {t("comments.load_error")}
         </Button>

@@ -17,6 +17,7 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { toast } from "@/components/ui/toast";
 import { formatMemberSince } from "@/lib/communities/format";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 
 export interface MembersManagerProps {
@@ -70,8 +71,8 @@ export function MembersManager({
         return [...current, ...items.filter((item) => !existing.has(item.actor.id))];
       });
       setNextCursor(data.nextCursor ?? null);
-    } catch {
-      toast.error(t("communities.load_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("communities.load_error")));
     } finally {
       setIsLoading(false);
     }
@@ -95,8 +96,8 @@ export function MembersManager({
       );
       setMembers((current) => current.filter((item) => item.actor.id !== kickTarget.actor.id));
       setKickTarget(null);
-    } catch {
-      toast.error(t("communities.mod.members.kick_failed"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("communities.mod.members.kick_failed")));
     } finally {
       setIsKicking(false);
     }

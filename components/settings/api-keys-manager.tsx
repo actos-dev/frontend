@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { formatRelativeTime } from "@/lib/utils";
 
@@ -74,8 +75,8 @@ export function ApiKeysManager({ initialKeys }: ApiKeysManagerProps) {
       setKeys((prev) => [key, ...prev]);
       setGeneratedKey(apiKey);
       toast.success(t("settings.keys.created"));
-    } catch {
-      toast.error(t("settings.keys.create_network_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("settings.keys.create_network_error")));
     } finally {
       setIsCreating(false);
     }
@@ -89,8 +90,8 @@ export function ApiKeysManager({ initialKeys }: ApiKeysManagerProps) {
       setHasCopied(true);
       toast.success(t("settings.keys.modal.copied"));
       setTimeout(() => setHasCopied(false), 3000);
-    } catch {
-      toast.error(t("settings.keys.copy_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("settings.keys.copy_error")));
     }
   };
 
@@ -125,8 +126,8 @@ export function ApiKeysManager({ initialKeys }: ApiKeysManagerProps) {
 
       toast.success(t("settings.keys.revoke_modal.success"));
       setRevokeTarget(null);
-    } catch {
-      toast.error(t("settings.keys.revoke_modal.network_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("settings.keys.revoke_modal.network_error")));
     } finally {
       setIsRevoking(false);
     }

@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { DISPLAY_NAME_MAX } from "@/lib/backend-limits";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { useSessionStore } from "@/lib/stores/session-store";
 
@@ -88,8 +89,8 @@ export function ProfileSettingsForm({ initialActor, section = "all" }: ProfileSe
       }
 
       toast.success(t("settings.profile.avatar_updated"));
-    } catch {
-      toast.error(t("settings.profile.avatar_upload_network_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("settings.profile.avatar_upload_network_error")));
     } finally {
       setIsUploadingAvatar(false);
       if (fileInputRef.current) {
@@ -118,8 +119,8 @@ export function ProfileSettingsForm({ initialActor, section = "all" }: ProfileSe
       }
 
       toast.success(t("settings.profile.avatar_removed"));
-    } catch {
-      toast.error(t("settings.profile.avatar_remove_network_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("settings.profile.avatar_remove_network_error")));
     } finally {
       setIsRemovingAvatar(false);
     }
@@ -164,8 +165,8 @@ export function ProfileSettingsForm({ initialActor, section = "all" }: ProfileSe
       }
 
       toast.success(t("settings.profile.success"));
-    } catch {
-      toast.error(t("settings.profile.save_network_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("settings.profile.save_network_error")));
     } finally {
       setIsSaving(false);
     }
@@ -195,8 +196,8 @@ export function ProfileSettingsForm({ initialActor, section = "all" }: ProfileSe
       toast.success(t("settings.danger_zone.modal.success"));
       setDeleteModalOpen(false);
       router.push("/");
-    } catch {
-      toast.error(t("settings.danger_zone.modal.network_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("settings.danger_zone.modal.network_error")));
     } finally {
       setIsDeleting(false);
     }

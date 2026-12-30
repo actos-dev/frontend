@@ -19,6 +19,7 @@ import {
   parseRules,
   ruleIssues,
 } from "@/lib/communities/profile";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { mapErrorCodeToMessage } from "@/lib/error-codes";
 import { useTranslation } from "@/lib/i18n";
 
@@ -103,8 +104,8 @@ export function RulesEditor({
       setShowRequired(false);
       toast.success(t("communities.mod.settings.rules_saved"));
       router.refresh();
-    } catch {
-      toast.error(t("communities.mod.settings.rules_save_failed"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("communities.mod.settings.rules_save_failed")));
     } finally {
       setSaving(false);
     }

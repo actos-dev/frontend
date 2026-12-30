@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { isAuthenticationProblem } from "@/lib/query/http";
 import { useContentInteraction, useDeleteCommentMutation } from "@/lib/query/mutations";
@@ -150,7 +151,8 @@ export function CommentNodeComponent({
             : `/posts/${postId}`;
         router.push(`/login?returnUrl=${encodeURIComponent(currentPath)}`);
       } else {
-        toast.error((error as { detail?: string }).detail || t("comments.vote_error"));
+        const detail = (error as { detail?: string }).detail;
+        toast.error(networkAwareMessage(error, t, detail || t("comments.vote_error")));
       }
     }
   };
@@ -180,8 +182,8 @@ export function CommentNodeComponent({
       setIsEditing(false);
       onCommentUpdated?.(comment.id, data.data?.body ?? trimmed, data.data);
       toast.success(t("comments.updated_success"));
-    } catch {
-      toast.error(t("comments.update_network_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("comments.update_network_error")));
     } finally {
       setIsSavingEdit(false);
     }
@@ -203,7 +205,8 @@ export function CommentNodeComponent({
             : `/posts/${postId}`;
         router.push(`/login?returnUrl=${encodeURIComponent(currentPath)}`);
       } else {
-        toast.error((error as { detail?: string }).detail || t("comments.delete_error"));
+        const detail = (error as { detail?: string }).detail;
+        toast.error(networkAwareMessage(error, t, detail || t("comments.delete_error")));
       }
     }
   };
@@ -510,8 +513,8 @@ export function CommentNodeComponent({
                   aria-pressed={Boolean(interaction.saved)}
                   disabled={interaction.isSaving}
                   onClick={() => {
-                    void interaction.save(!interaction.saved).catch(() => {
-                      toast.error(t("interactions.save_failed"));
+                    void interaction.save(!interaction.saved).catch((error) => {
+                      toast.error(networkAwareMessage(error, t, t("interactions.save_failed")));
                     });
                   }}
                 >

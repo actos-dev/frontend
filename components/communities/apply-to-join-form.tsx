@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { useSessionStore } from "@/lib/stores/session-store";
 
@@ -91,8 +92,8 @@ export function ApplyToJoinForm({ name }: ApplyToJoinFormProps) {
 
       setIsPending(true);
       toast.success(t("communities.apply.success"));
-    } catch {
-      setErrorMessage(t("communities.apply.error"));
+    } catch (error) {
+      setErrorMessage(networkAwareMessage(error, t, t("communities.apply.error")));
     } finally {
       setIsSubmitting(false);
     }

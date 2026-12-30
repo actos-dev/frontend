@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { downloadRecoveryFile, generateRegeneratedCodesFileContent } from "@/lib/recovery-file";
 
@@ -69,8 +70,8 @@ export function RecoveryCodesManager({ username }: RecoveryCodesManagerProps) {
       setHasCopied(false);
       setHasDownloaded(false);
       toast.success(t("settings.recovery.regenerated"));
-    } catch {
-      toast.error(t("settings.recovery.regenerate_network_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("settings.recovery.regenerate_network_error")));
     } finally {
       setIsRegenerating(false);
     }
@@ -99,8 +100,8 @@ export function RecoveryCodesManager({ username }: RecoveryCodesManagerProps) {
       setHasCopied(true);
       toast.success(t("settings.recovery.modal.copied"));
       setTimeout(() => setHasCopied(false), 3000);
-    } catch {
-      toast.error(t("settings.recovery.copy_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("settings.recovery.copy_error")));
     }
   };
 

@@ -8,11 +8,13 @@ import {
   NotificationCard,
   type NotificationRow,
 } from "@/components/inbox/notification-card";
+import { OfflineState } from "@/components/offline/offline-state";
 import { LoadMore } from "@/components/pagination/load-more";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
+import { isQueryUnreachable, networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query/keys";
 import { inboxQueryOptions } from "@/lib/query/queries";
@@ -199,11 +201,11 @@ export function InboxView({
         if (useSessionStore.getState().user?.id === viewerId) setUnreadCount(prevUnreadCount);
         toast.error(t("states.notificationReadFailed"));
       }
-    } catch {
+    } catch (error) {
       // Revert on serious network failure
       for (const [key, data] of snapshots) queryClient.setQueryData(key, data);
       if (useSessionStore.getState().user?.id === viewerId) setUnreadCount(prevUnreadCount);
-      toast.error(t("states.notificationReadFailed"));
+      toast.error(networkAwareMessage(error, t, t("states.notificationReadFailed")));
     } finally {
       setIsMarkingAll(false);
     }
@@ -226,6 +228,16 @@ export function InboxView({
     return getNotificationPresentation(notification.kind).category === activeTab;
   });
   const dayGroups = groupNotificationsByDay(displayItems, locale, t);
+  // While a new filter cannot load, the previous filter's data stands in; if
+  // none of it matches, "no notifications" would be a false claim.
+  const unreachable =
+    displayItems.length === 0 &&
+    isQueryUnreachable({
+      data: inbox.isPlaceholderData ? undefined : inbox.data,
+      fetchStatus: inbox.fetchStatus,
+      isError: inbox.isError,
+      error: inbox.error,
+    });
 
   return (
     <div className="space-y-6">
@@ -331,6 +343,8 @@ export function InboxView({
               </div>
             </section>
           ))
+        ) : unreachable ? (
+          <OfflineState onRetry={() => inbox.refetch()} />
         ) : (
           /* Boş Durum (EmptyState) */
           <div className="py-8">
@@ -352,7 +366,9 @@ export function InboxView({
           hasMore={Boolean(nextCursor)}
           onLoadMore={async () => {
             const result = await inbox.fetchNextPage();
-            if (result.isFetchNextPageError) toast.error(t("states.inboxLoadFailed"));
+            if (result.isFetchNextPageError) {
+              toast.error(networkAwareMessage(result.error, t, t("states.inboxLoadFailed")));
+            }
           }}
           isLoading={inbox.isFetchingNextPage}
           syncUrl={false}

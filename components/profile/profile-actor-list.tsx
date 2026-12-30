@@ -5,6 +5,7 @@ import { useState } from "react";
 import { LoadMore } from "@/components/pagination/load-more";
 import { ProfileActorCard } from "@/components/profile/profile-actor-card";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 
 export interface ProfileActorListProps {
@@ -44,8 +45,8 @@ export function ProfileActorList({
         return [...current, ...result.items.filter((actor: Actor) => !ids.has(actor.id))];
       });
       setNextCursor(typeof result.nextCursor === "string" ? result.nextCursor : null);
-    } catch {
-      toast.error(t("profile.list_load_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("profile.list_load_error")));
     } finally {
       setIsLoading(false);
     }

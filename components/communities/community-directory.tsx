@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { toast } from "@/components/ui/toast";
 import { formatCount } from "@/lib/communities/format";
 import { communityProfile } from "@/lib/communities/profile";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 
 export interface CommunityDirectoryProps {
@@ -48,8 +49,8 @@ export function CommunityDirectory({
         return [...prev, ...newItems.filter((community) => !existing.has(community.id))];
       });
       setNextCursor(data.nextCursor ?? null);
-    } catch {
-      toast.error(t("communities.load_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("communities.load_error")));
     } finally {
       setIsLoading(false);
     }

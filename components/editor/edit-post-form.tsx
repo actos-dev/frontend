@@ -9,6 +9,7 @@ import * as React from "react";
 import { PostComposerFields } from "@/components/editor/post-composer-fields";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query/keys";
 import type { FeedQueryPage, SavedQueryPage } from "@/lib/query/types";
@@ -78,7 +79,7 @@ export function EditPostForm({ post }: EditPostFormProps) {
       router.push(`/posts/${updated.id}`);
     } catch (err: unknown) {
       console.error("Failed to save post changes:", err);
-      toast.error(t("states.saveFailed"));
+      toast.error(networkAwareMessage(err, t, t("states.saveFailed")));
       setIsSubmitting(false);
     }
   };

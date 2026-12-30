@@ -14,6 +14,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 
 interface DeleteContentDialogProps {
@@ -68,7 +69,11 @@ export function DeleteContentDialog({
       onOpenChange(false);
       onSuccess?.();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : t("moderation.resolveDialog.server_error");
+      const msg = networkAwareMessage(
+        err,
+        t,
+        err instanceof Error ? err.message : t("moderation.resolveDialog.server_error"),
+      );
       setErrorMessage(msg);
       toast.error(msg);
     } finally {

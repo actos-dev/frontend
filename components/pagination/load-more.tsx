@@ -3,6 +3,8 @@
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
+import { isNetworkError, useIsOffline } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { syncCursorToUrl } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
@@ -32,7 +34,8 @@ export function LoadMore({
 }: LoadMoreProps) {
   const { t } = useTranslation();
   const [internalLoading, setInternalLoading] = useState(false);
-  const loading = propLoading || internalLoading;
+  const offline = useIsOffline();
+  const loading = !offline && (propLoading || internalLoading);
 
   const canLoadMore = hasMore !== undefined ? hasMore : Boolean(nextCursor);
 
@@ -46,7 +49,7 @@ export function LoadMore({
   }
 
   const handleClick = async () => {
-    if (!nextCursor || loading) return;
+    if (!nextCursor || loading || offline) return;
 
     if (syncUrl) {
       syncCursorToUrl(nextCursor, "push");
@@ -56,6 +59,9 @@ export function LoadMore({
       setInternalLoading(true);
       try {
         await onLoadMore(nextCursor);
+      } catch (error) {
+        if (!isNetworkError(error)) throw error;
+        toast.error(t("offline.action_failed"));
       } finally {
         setInternalLoading(false);
       }
@@ -69,7 +75,7 @@ export function LoadMore({
         variant="outline"
         size="lg"
         onClick={handleClick}
-        disabled={loading || !nextCursor}
+        disabled={loading || offline || !nextCursor}
         className="min-w-[160px] h-10 px-6 font-medium text-xs sm:text-sm rounded-xl border-border bg-card/60 hover:bg-card text-foreground shadow-xs cursor-pointer"
         aria-busy={loading}
       >
@@ -79,7 +85,7 @@ export function LoadMore({
             <span>{loadingLabel ?? t("common.loading")}</span>
           </>
         ) : (
-          <span>{label ?? t("common.loadMore")}</span>
+          <span>{offline ? t("offline.waiting") : (label ?? t("common.loadMore"))}</span>
         )}
       </Button>
     </div>

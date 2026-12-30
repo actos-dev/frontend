@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { generateNewApiKeyFileContent } from "@/lib/recovery-file";
 import { useSessionStore } from "@/lib/stores/session-store";
@@ -68,8 +69,8 @@ export default function RecoverPage() {
       if (data.user) {
         setUser(data.user);
       }
-    } catch {
-      setErrorMessage(t("errors.NETWORK_ERROR"));
+    } catch (error) {
+      setErrorMessage(networkAwareMessage(error, t, t("errors.NETWORK_ERROR")));
     } finally {
       setLoading(false);
     }

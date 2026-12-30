@@ -8,6 +8,7 @@ import { ActorAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { formatRelativeTime } from "@/lib/utils";
 
@@ -47,8 +48,8 @@ export function InvitationsView({ initialInvitations, initialNextCursor }: Invit
       } else {
         toast.success(t("invitationsPage.declined"));
       }
-    } catch {
-      toast.error(t("invitationsPage.failed"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("invitationsPage.failed")));
     } finally {
       setBusyId(null);
     }
@@ -71,8 +72,8 @@ export function InvitationsView({ initialInvitations, initialNextCursor }: Invit
         return [...current, ...newItems.filter((item) => !existing.has(item.id))];
       });
       setNextCursor(data.nextCursor ?? null);
-    } catch {
-      toast.error(t("invitationsPage.failed"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("invitationsPage.failed")));
     } finally {
       setIsLoadingMore(false);
     }

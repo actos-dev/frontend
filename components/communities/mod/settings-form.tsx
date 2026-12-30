@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
 import type { CommunityRule } from "@/lib/communities/profile";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 
 export interface SettingsFormProps {
@@ -66,8 +67,8 @@ export function SettingsForm({ community, canEdit, canClose, isOwner }: Settings
       }
       toast.success(t("communities.mod.settings.saved"));
       router.refresh();
-    } catch {
-      toast.error(t("communities.mod.settings.save_failed"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("communities.mod.settings.save_failed")));
     } finally {
       setSavingDescription(false);
     }
@@ -90,8 +91,8 @@ export function SettingsForm({ community, canEdit, canClose, isOwner }: Settings
       setVisibility("private");
       toast.success(t("communities.mod.settings.visibility_saved"));
       router.refresh();
-    } catch {
-      toast.error(t("communities.mod.settings.visibility_failed"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("communities.mod.settings.visibility_failed")));
     } finally {
       setSavingVisibility(false);
     }
@@ -115,8 +116,8 @@ export function SettingsForm({ community, canEdit, canClose, isOwner }: Settings
       }
       toast.success(t("communities.mod.settings.successor_saved"));
       setSuccessor("");
-    } catch {
-      toast.error(t("communities.mod.settings.successor_failed"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("communities.mod.settings.successor_failed")));
     } finally {
       setSavingSuccessor(false);
     }
@@ -140,8 +141,8 @@ export function SettingsForm({ community, canEdit, canClose, isOwner }: Settings
       toast.success(t("communities.mod.settings.close_success"));
       router.push("/c");
       router.refresh();
-    } catch {
-      toast.error(t("communities.mod.settings.close_failed"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("communities.mod.settings.close_failed")));
     } finally {
       setClosing(false);
     }

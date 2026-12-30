@@ -4,6 +4,7 @@ import { Loader2, UserCheck, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { isAuthenticationProblem } from "@/lib/query/http";
 import { useFollowMutation } from "@/lib/query/mutations";
@@ -114,7 +115,8 @@ export function FollowButton({
         router.push(`/login?returnUrl=${encodeURIComponent(currentPath)}`);
       } else {
         const detail = (error as { detail?: string; message?: string }).detail;
-        toast.error(detail || (error as Error).message || "Takip işlemi gerçekleştirilemedi.");
+        const fallback = detail || (error as Error).message || "Takip işlemi gerçekleştirilemedi.";
+        toast.error(networkAwareMessage(error, t, fallback));
       }
     }
   };
