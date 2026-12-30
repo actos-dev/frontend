@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActorHoverCard } from "@/components/actor/actor-hover-card";
 import { CommentForm } from "@/components/comments/comment-form";
+import { AttachmentEditor } from "@/components/editor/attachment-editor";
 import { PostAttachments } from "@/components/post/post-attachments";
 import { CodeBlockEnhancer } from "@/components/render/code-block-enhancer";
 import { ActorAvatar } from "@/components/ui/avatar";
@@ -29,9 +30,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { EditedIndicator } from "@/components/ui/edited-indicator";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { networkAwareMessage } from "@/lib/connectivity";
+import { contentEditRequest, editFailureMessage } from "@/lib/content-edit";
 import { useTranslation } from "@/lib/i18n";
 import { isAuthenticationProblem } from "@/lib/query/http";
 import { useContentInteraction, useDeleteCommentMutation } from "@/lib/query/mutations";
@@ -87,6 +90,8 @@ export function CommentNodeComponent({
   const [isEditing, setIsEditing] = useState(false);
   const [editBody, setEditBody] = useState(comment.body || "");
   const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [removedIds, setRemovedIds] = useState<string[]>([]);
+  const [newImages, setNewImages] = useState<File[]>([]);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const interaction = useContentInteraction(
     comment.id,
@@ -158,6 +163,13 @@ export function CommentNodeComponent({
   };
 
   // Handle Edit
+  const startEditing = () => {
+    setEditBody(comment.body || "");
+    setRemovedIds([]);
+    setNewImages([]);
+    setIsEditing(true);
+  };
+
   const handleSaveEdit = async () => {
     const trimmed = editBody.trim();
     if (!trimmed) {
@@ -165,17 +177,38 @@ export function CommentNodeComponent({
       return;
     }
 
+    const bodyChanged = trimmed !== (comment.body || "").trim();
+    // The API refuses an edit that changes nothing.
+    if (!bodyChanged && removedIds.length === 0 && newImages.length === 0) {
+      setIsEditing(false);
+      return;
+    }
+
     setIsSavingEdit(true);
     try {
-      const res = await fetch(`/api/comments/${comment.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: trimmed }),
-      });
+      const res = await fetch(
+        `/api/comments/${comment.id}`,
+        contentEditRequest(
+          {
+            ...(bodyChanged ? { body: trimmed } : {}),
+            ...(removedIds.length > 0 ? { remove_attachment_ids: removedIds } : {}),
+          },
+          newImages,
+        ),
+      );
 
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        toast.error(data.detail || data.title || t("comments.update_error"));
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        toast.error(
+          editFailureMessage({
+            status: res.status,
+            detail: data?.detail,
+            addedImages: newImages.length,
+            removedImages: removedIds.length,
+            t,
+          }) ??
+            (data?.detail || data?.title || t("comments.update_error")),
+        );
         return;
       }
 
@@ -358,14 +391,10 @@ export function CommentNodeComponent({
 
               {/* Düzenlendi Göstergesi */}
               {comment.editedAt && !isDeleted && (
-                <span
-                  data-testid="edited-badge"
-                  className="text-[11px] text-muted-foreground/60 italic"
-                  title={t("comments.edited_title", { date: comment.editedAt })}
-                  suppressHydrationWarning
-                >
-                  ({t("comments.edited")})
-                </span>
+                <EditedIndicator
+                  editedAt={comment.editedAt}
+                  className="text-[11px] text-muted-foreground"
+                />
               )}
             </div>
           </div>
@@ -379,6 +408,15 @@ export function CommentNodeComponent({
                 rows={3}
                 className="w-full text-sm rounded-lg border-border"
                 autoFocus
+              />
+              <AttachmentEditor
+                existing={comment.attachments ?? []}
+                removedIds={removedIds}
+                onRemovedIdsChange={setRemovedIds}
+                files={newImages}
+                onFilesChange={setNewImages}
+                contentLabel={t("comments.content_label")}
+                disabled={isSavingEdit}
               />
               <div className="flex items-center gap-2 justify-end">
                 <Button
@@ -528,7 +566,7 @@ export function CommentNodeComponent({
                 <>
                   <button
                     type="button"
-                    onClick={() => setIsEditing(true)}
+                    onClick={startEditing}
                     className="inline-flex items-center gap-1 hover:text-foreground transition-colors font-medium py-1 px-1.5 rounded-sm hover:bg-muted/40 cursor-pointer"
                   >
                     <Pencil className="w-3 h-3" />

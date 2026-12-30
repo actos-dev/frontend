@@ -4,6 +4,7 @@ import { MAX_MULTIPART_BYTES } from "@/lib/backend-limits";
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const COMMUNITY_IMAGE_PATH = /^\/api\/communities\/[^/]+\/(icon|banner)$/;
+const CONTENT_EDIT_PATH = /^\/api\/(posts|comments)\/[^/]+$/;
 
 /**
  * Origin that serves user media (avatars, attachments). Defaults to the
@@ -56,12 +57,16 @@ function mutationRejection(request: NextRequest): NextResponse | null {
     );
   }
 
+  const { pathname } = request.nextUrl;
+  const takesUpload =
+    (request.method === "POST" &&
+      (pathname === "/api/posts" ||
+        pathname === "/api/comments" ||
+        pathname === "/api/actors/me/avatar" ||
+        COMMUNITY_IMAGE_PATH.test(pathname))) ||
+    (request.method === "PATCH" && CONTENT_EDIT_PATH.test(pathname));
   const isGuardedUpload =
-    request.method === "POST" &&
-    (request.nextUrl.pathname === "/api/posts" ||
-      request.nextUrl.pathname === "/api/comments" ||
-      request.nextUrl.pathname === "/api/actors/me/avatar" ||
-      COMMUNITY_IMAGE_PATH.test(request.nextUrl.pathname)) &&
+    takesUpload &&
     request.headers.get("content-type")?.toLowerCase().includes("multipart/form-data");
   const contentLength = Number(request.headers.get("content-length"));
 

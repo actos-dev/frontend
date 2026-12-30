@@ -25,6 +25,8 @@ export interface ImageUploaderProps {
   onFilesChange: (files: File[]) => void;
   maxFiles?: number;
   contentLabel?: string;
+  /** Replaces the default format-and-limit line under the drop zone. */
+  quotaNote?: string;
   disabled?: boolean;
   className?: string;
 }
@@ -40,6 +42,7 @@ export function ImageUploader({
   onFilesChange,
   maxFiles = MAX_ATTACHMENTS,
   contentLabel = "gönderi",
+  quotaNote,
   disabled = false,
   className,
 }: ImageUploaderProps) {
@@ -239,7 +242,7 @@ export function ImageUploader({
               {isDragging ? t("editor.image_drop_active") : t("editor.image_drop_idle")}
             </p>
             <p data-testid="upload-quota-note" className="text-[11px] text-muted-foreground">
-              {t("editor.image_quota", { content: contentLabel, count: maxFiles })}
+              {quotaNote ?? t("editor.image_quota", { content: contentLabel, count: maxFiles })}
             </p>
           </div>
         </button>

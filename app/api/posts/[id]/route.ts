@@ -1,5 +1,7 @@
+import type { Post } from "actos";
 import { type NextRequest, NextResponse } from "next/server";
 import { getServerClient } from "@/lib/actos";
+import { readContentEdit, sendContentEditWithFiles } from "@/lib/content-edit-server";
 import { apiErrorResponse } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
@@ -36,18 +38,23 @@ export async function GET(_req: NextRequest, props: RouteParams) {
 
 /**
  * PATCH /api/posts/[id]
- * Updates an existing post's title, body or tags.
- * Requires authentication and ownership (author only).
+ * Updates an existing post's title, body, tags or images. Takes JSON
+ * (`remove_attachment_ids` takes images off) or `multipart/form-data` with that
+ * JSON as `payload` plus new `files`. Requires authentication and ownership.
  */
 export async function PATCH(req: NextRequest, props: RouteParams) {
   try {
     const { id } = await props.params;
-    const json = await req.json().catch(() => null);
+    const edit = await readContentEdit(req);
+    if (!edit.ok) {
+      return apiErrorResponse({ status: 400, code: "VALIDATION_FAILED", detail: edit.detail });
+    }
+    const { fields, removeAttachmentIds, files } = edit;
 
-    const title = typeof json?.title === "string" ? json.title.trim() : undefined;
-    const body = typeof json?.body === "string" ? json.body.trim() : undefined;
+    const title = typeof fields.title === "string" ? fields.title.trim() : undefined;
+    const body = typeof fields.body === "string" ? fields.body.trim() : undefined;
 
-    const tags: unknown = json?.tags;
+    const tags: unknown = fields.tags;
     if (
       tags !== undefined &&
       (!Array.isArray(tags) || tags.some((tag) => typeof tag !== "string"))
@@ -59,17 +66,36 @@ export async function PATCH(req: NextRequest, props: RouteParams) {
       });
     }
 
-    if (title === undefined && body === undefined && tags === undefined) {
+    if (
+      title === undefined &&
+      body === undefined &&
+      tags === undefined &&
+      removeAttachmentIds.length === 0 &&
+      files.length === 0
+    ) {
       return apiErrorResponse({
         status: 400,
         code: "VALIDATION_FAILED",
-        detail: "At least one of title, body or tags must be provided",
+        detail: "At least one of title, body, tags or an image change must be provided",
       });
     }
 
     const client = await getServerClient();
-    const update = { title, body, ...(tags !== undefined ? { tags } : {}) };
-    const updatedPost = await client.posts.update(id, update);
+    const changes = {
+      title,
+      body,
+      ...(tags !== undefined ? { tags: tags as string[] } : {}),
+      ...(removeAttachmentIds.length > 0 ? { remove_attachment_ids: removeAttachmentIds } : {}),
+    };
+    const updatedPost =
+      files.length > 0
+        ? await sendContentEditWithFiles<Post>(
+            client,
+            `/posts/${encodeURIComponent(id)}`,
+            changes,
+            files,
+          )
+        : await client.posts.update(id, changes);
 
     return NextResponse.json(
       { ok: true, data: updatedPost },
