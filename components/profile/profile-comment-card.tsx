@@ -3,6 +3,7 @@
 import type { Comment } from "actos";
 import { MessageSquare } from "lucide-react";
 import Link from "next/link";
+import { EditedIndicator } from "@/components/ui/edited-indicator";
 import { useTranslation } from "@/lib/i18n";
 import { formatRelativeTime } from "@/lib/utils";
 
@@ -25,9 +26,12 @@ export function ProfileCommentCard({ comment, username }: ProfileCommentCardProp
           <MessageSquare className="w-3.5 h-3.5 text-primary" />
           <span>{t("profile.commented", { username })}</span>
         </div>
-        <time dateTime={comment.createdAt} title={comment.createdAt} suppressHydrationWarning>
-          {relativeTime}
-        </time>
+        <div className="flex items-center gap-1.5">
+          <time dateTime={comment.createdAt} title={comment.createdAt} suppressHydrationWarning>
+            {relativeTime}
+          </time>
+          {comment.editedAt && <EditedIndicator editedAt={comment.editedAt} />}
+        </div>
       </div>
 
       <div className="text-sm text-foreground/90 leading-relaxed line-clamp-4 whitespace-pre-line">

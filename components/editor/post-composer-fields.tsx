@@ -1,12 +1,10 @@
 "use client";
 
-import type { Attachment } from "actos";
 import { Hash } from "lucide-react";
 import type { ReactNode } from "react";
 import { ImageUploader } from "@/components/editor/image-uploader";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
 import { TagsInput } from "@/components/editor/tags-input";
-import { PostAttachments } from "@/components/post/post-attachments";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { MAX_TAGS_PER_POST } from "@/lib/backend-limits";
@@ -21,7 +19,8 @@ export interface PostComposerFieldsProps {
   onTagsChange?: (tags: string[]) => void;
   images?: File[];
   onImagesChange?: (files: File[]) => void;
-  existingAttachments?: Attachment[];
+  /** Replaces the plain uploader; the edit form passes an `AttachmentEditor`. */
+  imageField?: ReactNode;
   titleInputTestId?: string;
   disabled?: boolean;
   /**
@@ -41,14 +40,13 @@ export function PostComposerFields({
   onTagsChange,
   images = [],
   onImagesChange,
-  existingAttachments = [],
+  imageField,
   titleInputTestId = "post-title-input",
   disabled = false,
   postTo,
 }: PostComposerFieldsProps) {
   const { t } = useTranslation();
   const canEditTags = Boolean(onTagsChange);
-  const canEditImages = Boolean(onImagesChange);
 
   return (
     <div className="space-y-6" data-testid="post-composer-fields">
@@ -93,16 +91,10 @@ export function PostComposerFields({
 
       <div className="space-y-2">
         <div className="text-sm font-semibold text-foreground">{t("editor.upload_image")}</div>
-        {canEditImages && onImagesChange ? (
-          <ImageUploader files={images} onFilesChange={onImagesChange} disabled={disabled} />
-        ) : existingAttachments.length > 0 ? (
-          <div className="rounded-lg border border-border bg-surface-1 p-3">
-            <PostAttachments attachments={existingAttachments} className="p-0" />
-            <p className="mt-2 text-xs text-muted-foreground">{t("editor.images_read_only")}</p>
-          </div>
-        ) : (
-          <p className="text-xs text-muted-foreground">{t("editor.no_existing_images")}</p>
-        )}
+        {imageField ??
+          (onImagesChange && (
+            <ImageUploader files={images} onFilesChange={onImagesChange} disabled={disabled} />
+          ))}
       </div>
 
       <div className="space-y-2">

@@ -11,6 +11,7 @@ import { PostAttachments } from "@/components/post/post-attachments";
 import { UnavailablePost } from "@/components/post/unavailable-post";
 import { ActorAvatar } from "@/components/ui/avatar";
 import { ActorBadge, type ActorType } from "@/components/ui/badge";
+import { EditedIndicator } from "@/components/ui/edited-indicator";
 import { Highlight } from "@/components/ui/highlight";
 import { toast } from "@/components/ui/toast";
 import { networkAwareMessage } from "@/lib/connectivity";
@@ -292,6 +293,18 @@ export function PostCard({
           >
             {relativeTime}
           </time>
+          {post.editedAt && (
+            <>
+              <span aria-hidden="true" className="text-fg-subtle">
+                ·
+              </span>
+              <EditedIndicator
+                editedAt={post.editedAt}
+                data-testid="post-card-edited-indicator"
+                className="text-[10px] text-fg-subtle"
+              />
+            </>
+          )}
         </div>
 
         {post.isCrossPost ? (

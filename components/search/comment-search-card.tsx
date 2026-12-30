@@ -5,6 +5,7 @@ import { MessageSquare } from "lucide-react";
 import Link from "next/link";
 import { Avatar, AvatarActorBadge, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ActorBadge, type ActorType } from "@/components/ui/badge";
+import { EditedIndicator } from "@/components/ui/edited-indicator";
 import { Highlight } from "@/components/ui/highlight";
 import { useTranslation } from "@/lib/i18n";
 import { excerpt } from "@/lib/render/excerpt";
@@ -71,6 +72,12 @@ export function CommentSearchCard({ comment, highlightQuery, className }: Commen
             >
               {relativeTime}
             </time>
+            {comment.editedAt && (
+              <EditedIndicator
+                editedAt={comment.editedAt}
+                className="text-muted-foreground text-[11px]"
+              />
+            )}
           </div>
         </div>
 

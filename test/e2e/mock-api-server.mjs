@@ -79,6 +79,27 @@ function problem(status, code, detail) {
   };
 }
 
+// The post the attachment-editing spec edits, and what each session last sent.
+const EDIT_POST_ID = "post_edit_e2e";
+const EDIT_POST = {
+  ...POST,
+  id: EDIT_POST_ID,
+  attachments: [
+    {
+      byte_size: 1,
+      checksum_sha256: "0",
+      created_at: "2026-09-01T00:00:00.000000+00:00",
+      height: 64,
+      id: "f_e2e_existing",
+      mime_type: "image/png",
+      thumbnail_url: "/favicon.ico",
+      url: "/favicon.ico",
+      width: 64,
+    },
+  ],
+};
+const edits = new Map();
+
 function send(res, status, body) {
   const payload = body === undefined ? "" : JSON.stringify(body);
   res.writeHead(status, {
@@ -104,6 +125,49 @@ const server = createServer((req, res) => {
 
   if (req.method === "GET" && path === "/health") {
     send(res, 200, { ok: true });
+    return;
+  }
+
+  // Attachment editing: this session is the post's author.
+  if (session.includes("e2e-release-edit") && path === "/auth/whoami") {
+    send(res, 200, { actor: AUTHOR, permissions: [] });
+    return;
+  }
+
+  if (path === `/posts/${EDIT_POST_ID}`) {
+    if (req.method === "GET") {
+      send(res, 200, edits.get(session)?.post ?? EDIT_POST);
+      return;
+    }
+    if (req.method === "PATCH") {
+      const chunks = [];
+      req.on("data", (chunk) => chunks.push(chunk));
+      req.on("end", () => {
+        const body = Buffer.concat(chunks);
+        const post = { ...EDIT_POST, attachments: [], edited_at: new Date().toISOString() };
+        edits.set(session, {
+          post,
+          contentType: req.headers["content-type"] ?? "",
+          bytes: body.length,
+          // The image bytes are filler; the part headers are what matters.
+          text: body.toString("latin1").replaceAll("x".repeat(1024), ""),
+        });
+        send(res, 200, post);
+      });
+      return;
+    }
+  }
+
+  if (req.method === "GET" && path === `/posts/${EDIT_POST_ID}/comments`) {
+    send(res, 200, { comments: [], next_cursor: null });
+    return;
+  }
+
+  // Test-only: lets the spec see what the web server forwarded.
+  if (req.method === "GET" && path === "/__last-edit") {
+    const last = edits.get(`Bearer ${url.searchParams.get("token")}`);
+    if (!last) return notFound(res);
+    send(res, 200, { contentType: last.contentType, bytes: last.bytes, text: last.text });
     return;
   }
 

@@ -22,4 +22,20 @@ describe("image uploads", () => {
     );
     expect(response.status).toBe(413);
   });
+
+  it.each(["/api/posts/c_1", "/api/comments/c_1"])(
+    "refuses an oversized edit of %s with 413",
+    (path) => {
+      const response = proxy(
+        new NextRequest(`https://actos.com.tr${path}`, {
+          method: "PATCH",
+          headers: {
+            "content-type": "multipart/form-data; boundary=x",
+            "content-length": String(35 * 1024 * 1024),
+          },
+        }),
+      );
+      expect(response.status).toBe(413);
+    },
+  );
 });

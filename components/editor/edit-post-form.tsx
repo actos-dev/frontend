@@ -6,10 +6,12 @@ import { ArrowLeft, Loader2, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
+import { AttachmentEditor } from "@/components/editor/attachment-editor";
 import { PostComposerFields } from "@/components/editor/post-composer-fields";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { networkAwareMessage } from "@/lib/connectivity";
+import { contentEditRequest, editFailureMessage } from "@/lib/content-edit";
 import { useTranslation } from "@/lib/i18n";
 import { queryKeys } from "@/lib/query/keys";
 import type { FeedQueryPage, SavedQueryPage } from "@/lib/query/types";
@@ -28,6 +30,8 @@ export function EditPostForm({ post }: EditPostFormProps) {
   const [title, setTitle] = React.useState(post.title || "");
   const [body, setBody] = React.useState(post.body || "");
   const [tags, setTags] = React.useState(post.tags ?? []);
+  const [removedIds, setRemovedIds] = React.useState<string[]>([]);
+  const [newImages, setNewImages] = React.useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   // Ownership check: must be logged in and match author's username or id
@@ -41,22 +45,33 @@ export function EditPostForm({ post }: EditPostFormProps) {
 
     setIsSubmitting(true);
     try {
-      const res = await fetch(`/api/posts/${encodeURIComponent(post.id)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: title.trim(),
-          body: body.trim(),
-          tags,
-        }),
-      });
+      const res = await fetch(
+        `/api/posts/${encodeURIComponent(post.id)}`,
+        contentEditRequest(
+          {
+            title: title.trim(),
+            body: body.trim(),
+            tags,
+            ...(removedIds.length > 0 ? { remove_attachment_ids: removedIds } : {}),
+          },
+          newImages,
+        ),
+      );
 
       if (!res.ok) {
         const errJson = await res.json().catch(() => null);
         console.error("Failed to save post changes:", errJson);
-        // The edited text stays in the form: it is never cleared on a
-        // failed save (ROADMAP.md P0-03).
-        toast.error(t("states.saveFailed"));
+        // The edited text and images stay in the form: they are never cleared
+        // on a failed save (ROADMAP.md P0-03).
+        toast.error(
+          editFailureMessage({
+            status: res.status,
+            detail: errJson?.detail,
+            addedImages: newImages.length,
+            removedImages: removedIds.length,
+            t,
+          }) ?? t("states.saveFailed"),
+        );
         setIsSubmitting(false);
         return;
       }
@@ -148,7 +163,17 @@ export function EditPostForm({ post }: EditPostFormProps) {
           onBodyChange={setBody}
           tags={tags}
           onTagsChange={setTags}
-          existingAttachments={post.attachments ?? []}
+          imageField={
+            <AttachmentEditor
+              existing={post.attachments ?? []}
+              removedIds={removedIds}
+              onRemovedIdsChange={setRemovedIds}
+              files={newImages}
+              onFilesChange={setNewImages}
+              contentLabel={t("editor.content_label")}
+              disabled={isSubmitting}
+            />
+          }
           titleInputTestId="edit-title-input"
           disabled={isSubmitting}
           postTo={
