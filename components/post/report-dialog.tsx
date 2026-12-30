@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 
 export interface ReportDialogProps {
@@ -72,8 +73,8 @@ export function ReportDialog({
       onOpenChange(false);
       setSelectedReason(REPORT_REASONS[0]);
       setDetails("");
-    } catch {
-      toast.error(t("reports.network_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("reports.network_error")));
     } finally {
       setIsSubmitting(false);
     }

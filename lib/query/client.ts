@@ -15,6 +15,9 @@ export function makeQueryClient(): QueryClient {
       },
       mutations: {
         retry: false,
+        // The default "online" mode parks a mutation while offline, which
+        // leaves its button disabled with no explanation. Fail at once instead.
+        networkMode: "always",
       },
     },
   });

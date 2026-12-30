@@ -12,15 +12,17 @@ import {
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BanDialog } from "@/components/mod/ban-dialog";
 import { DeleteContentDialog } from "@/components/mod/delete-content-dialog";
 import { ResolveReportDialog } from "@/components/mod/resolve-report-dialog";
+import { OfflineState } from "@/components/offline/offline-state";
 import { LoadMore } from "@/components/pagination/load-more";
 import { ActorAvatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { isNetworkError, useOnReconnect } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import type { EnrichedReport } from "@/lib/mod/report-types";
 import { cn } from "@/lib/utils";
@@ -55,33 +57,39 @@ export function ReportsQueue({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [banUsername, setBanUsername] = useState<string | null>(null);
 
+  // Set when the list for the selected tab could not be fetched at all.
+  const [unreachable, setUnreachable] = useState(false);
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+
+  const loadReports = useCallback(async (status: typeof activeTab) => {
+    setIsLoading(true);
+    setUnreachable(false);
+    try {
+      const res = await fetch(`/api/mod/reports?status=${status}`);
+      const data = await res.json();
+      if (activeTabRef.current === status && data.ok && Array.isArray(data.reports)) {
+        setReports(data.reports);
+        setNextCursor(data.nextCursor ?? null);
+      }
+    } catch (error) {
+      if (activeTabRef.current === status && isNetworkError(error)) setUnreachable(true);
+    } finally {
+      if (activeTabRef.current === status) setIsLoading(false);
+    }
+  }, []);
+
+  useOnReconnect(() => {
+    if (unreachable) void loadReports(activeTab);
+  });
+
   useEffect(() => {
     if (isFirstMount.current) {
       isFirstMount.current = false;
       return;
     }
-
-    let isCancelled = false;
-    setIsLoading(true);
-    fetch(`/api/mod/reports?status=${activeTab}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (!isCancelled && data.ok && Array.isArray(data.reports)) {
-          setReports(data.reports);
-          setNextCursor(data.nextCursor ?? null);
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!isCancelled) {
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [activeTab]);
+    void loadReports(activeTab);
+  }, [activeTab, loadReports]);
 
   const handleOpenResolve = (report: EnrichedReport) => {
     setSelectedReport(report);
@@ -107,17 +115,7 @@ export function ReportsQueue({
   };
 
   const handleContentDeleted = () => {
-    setIsLoading(true);
-    fetch(`/api/mod/reports?status=${activeTab}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.ok && Array.isArray(data.reports)) {
-          setReports(data.reports);
-          setNextCursor(data.nextCursor ?? null);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setIsLoading(false));
+    void loadReports(activeTab);
   };
 
   const handleLoadMore = async (cursor: string) => {
@@ -238,6 +236,8 @@ export function ReportsQueue({
             />
           ))}
         </div>
+      ) : unreachable ? (
+        <OfflineState onRetry={() => loadReports(activeTab)} />
       ) : reports.length === 0 ? (
         <EmptyState
           icon={CheckCircle2}

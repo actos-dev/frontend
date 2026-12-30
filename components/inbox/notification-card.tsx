@@ -19,6 +19,7 @@ import { Avatar, AvatarActorBadge, AvatarFallback, AvatarImage } from "@/compone
 import type { ActorType } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { FEATURE_COMMUNITIES } from "@/lib/features";
 import { useTranslation } from "@/lib/i18n";
 import { useSessionStore } from "@/lib/stores/session-store";
@@ -226,8 +227,8 @@ function CommunityInvitationCard({ notification, onRead, className }: Notificati
         toast.success(t("invitationsPage.declined"));
       }
       onRead?.(notification.id);
-    } catch {
-      toast.error(t("inbox.community_invitation_action_failed"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("inbox.community_invitation_action_failed")));
     } finally {
       setBusy(null);
     }
@@ -413,7 +414,7 @@ export function NotificationCard({ notification, onRead, className }: Notificati
       console.warn("Failed to mark notification as read:", error);
       setInternalRead(false);
       useSessionStore.getState().setUnreadCount(previousUnreadCount);
-      toast.error(t("states.notificationReadFailed"));
+      toast.error(networkAwareMessage(error, t, t("states.notificationReadFailed")));
     } finally {
       setIsMarking(false);
     }

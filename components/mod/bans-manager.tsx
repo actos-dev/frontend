@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 
 export function BansManager() {
@@ -48,7 +49,11 @@ export function BansManager() {
       setCommunity("");
       setUnbanTarget(null);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : t("moderation.resolveDialog.server_error");
+      const msg = networkAwareMessage(
+        err,
+        t,
+        err instanceof Error ? err.message : t("moderation.resolveDialog.server_error"),
+      );
       toast.error(msg);
     } finally {
       setIsUnbanning(false);

@@ -13,6 +13,7 @@ import { ActorAvatar } from "@/components/ui/avatar";
 import { ActorBadge, type ActorType } from "@/components/ui/badge";
 import { Highlight } from "@/components/ui/highlight";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { isAuthenticationProblem } from "@/lib/query/http";
 import { useContentInteraction } from "@/lib/query/mutations";
@@ -112,7 +113,8 @@ export function PostCard({
       if (isAuthenticationProblem(error)) {
         loginForCurrentPage();
       } else {
-        toast.error((error as { detail?: string }).detail || t("postCard.vote_failed"));
+        const detail = (error as { detail?: string }).detail;
+        toast.error(networkAwareMessage(error, t, detail || t("postCard.vote_failed")));
       }
     }
   };
@@ -133,7 +135,8 @@ export function PostCard({
       if (isAuthenticationProblem(error)) {
         loginForCurrentPage();
       } else {
-        toast.error((error as { detail?: string }).detail || t("postCard.save_failed"));
+        const detail = (error as { detail?: string }).detail;
+        toast.error(networkAwareMessage(error, t, detail || t("postCard.save_failed")));
       }
     }
   };

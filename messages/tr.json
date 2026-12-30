@@ -1544,5 +1544,15 @@
     "confirm": "Kırp ve yükle",
     "uploading": "Yükleniyor…",
     "read_error": "Bu görsel okunamadı. Başka bir dosya seçin."
+  },
+  "offline": {
+    "banner": "Sunucuya ulaşılamıyor. Yeniden bağlanılıyor…",
+    "restored": "Bağlantı geri geldi.",
+    "title": "Çevrimdışısın",
+    "description": "Bu içerik yüklenemedi. Bağlantı geri geldiğinde kendiliğinden yüklenecek.",
+    "retry": "Tekrar dene",
+    "checking": "Kontrol ediliyor…",
+    "waiting": "Bağlantı bekleniyor",
+    "action_failed": "Sunucuya ulaşılamıyor. Bağlantı geri geldiğinde tekrar dene."
   }
 }

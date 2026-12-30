@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { MAX_ATTACHMENTS } from "@/lib/backend-limits";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { clearDraft, createLoginRedirectUrl, getDraft, saveDraft } from "@/lib/drafts";
 import { useTranslation } from "@/lib/i18n";
 import { useSessionStore } from "@/lib/stores/session-store";
@@ -141,8 +142,8 @@ export function CommentForm({
       if (!parentId) setIsExpanded(false);
       toast.success(t("comments.created_success"));
       onSuccess?.(json.data);
-    } catch {
-      toast.error(t("comments.create_network_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("comments.create_network_error")));
     } finally {
       setIsSubmitting(false);
     }

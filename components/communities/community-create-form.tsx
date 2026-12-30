@@ -15,6 +15,7 @@ import {
   nameIssuesFromProblem,
   validateCommunityName,
 } from "@/lib/communities/validation";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { isAuthenticationProblem } from "@/lib/query/http";
 import { cn } from "@/lib/utils";
@@ -105,8 +106,8 @@ export function CommunityCreateForm() {
       toast.success(t("communities.create_form.success", { name: createdName }));
       router.push(`/c/${encodeURIComponent(createdName)}`);
       router.refresh();
-    } catch {
-      setErrorMessage(t("communities.create_form.error_generic"));
+    } catch (error) {
+      setErrorMessage(networkAwareMessage(error, t, t("communities.create_form.error_generic")));
     } finally {
       setIsSubmitting(false);
     }

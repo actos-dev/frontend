@@ -10,6 +10,7 @@ import { PostTargetField, type PostTargetValue } from "@/components/editor/post-
 import { findInvalidTags } from "@/components/editor/tags-input";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { useEditorDraftStore } from "@/lib/stores/editor-draft";
 import { useSessionStore } from "@/lib/stores/session-store";
@@ -97,7 +98,7 @@ export default function NewPostPage() {
       }
     } catch (err: unknown) {
       console.error("Failed to publish post:", err);
-      toast.error(t("states.publishFailed"));
+      toast.error(networkAwareMessage(err, t, t("states.publishFailed")));
       setIsSubmitting(false);
     }
   };

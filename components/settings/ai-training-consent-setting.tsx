@@ -4,6 +4,7 @@ import { AlertTriangle, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -41,8 +42,8 @@ export function AiTrainingConsentSetting({ initialValue }: AiTrainingConsentSett
 
       setEnabled(nextValue);
       toast.success(nextValue ? t("settings.privacy.saved_on") : t("settings.privacy.saved_off"));
-    } catch {
-      const message = t("settings.privacy.save_network_error");
+    } catch (error) {
+      const message = networkAwareMessage(error, t, t("settings.privacy.save_network_error"));
       setError(message);
       toast.error(message);
     } finally {

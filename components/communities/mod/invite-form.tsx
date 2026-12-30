@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 
 export interface InviteFormProps {
@@ -56,8 +57,8 @@ export function InviteForm({ communityName, isPrivate }: InviteFormProps) {
       }
       toast.success(t("communities.mod.invitations.success", { username: target }));
       setUsername("");
-    } catch {
-      setErrorMessage(t("communities.mod.invitations.error"));
+    } catch (error) {
+      setErrorMessage(networkAwareMessage(error, t, t("communities.mod.invitations.error")));
     } finally {
       setIsSubmitting(false);
     }

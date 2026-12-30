@@ -4,12 +4,14 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import type { Post } from "actos";
 import { Bookmark, Trash2 } from "lucide-react";
 import { PostCard } from "@/components/feed/post-card";
+import { OfflineState } from "@/components/offline/offline-state";
 import { LoadMore } from "@/components/pagination/load-more";
 import { UnavailablePost } from "@/components/post/unavailable-post";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonPostCard } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
+import { isQueryUnreachable, networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { isAuthenticationProblem } from "@/lib/query/http";
 import { useContentInteraction } from "@/lib/query/mutations";
@@ -43,7 +45,7 @@ function UnavailableSavedItem({ post, viewerId }: { post: Post; viewerId: string
         window.location.assign(`/login?returnUrl=${encodeURIComponent(window.location.pathname)}`);
         return;
       }
-      toast.error(t("saved.remove_unavailable_failed"));
+      toast.error(networkAwareMessage(error, t, t("saved.remove_unavailable_failed")));
     }
   };
 
@@ -116,6 +118,10 @@ export function SavedStream({
   );
   const votes = Object.assign({}, ...pages.map((page) => page.votes)) as VoteMap;
 
+  if (posts.length === 0 && isQueryUnreachable(saved)) {
+    return <OfflineState onRetry={() => saved.refetch()} />;
+  }
+
   if (saved.isPending && posts.length === 0) {
     return (
       <div className="divide-y divide-border/50" aria-busy="true">
@@ -172,7 +178,7 @@ export function SavedStream({
       )}
       {saved.isFetchNextPageError && (
         <p role="alert" className="p-4 text-center text-sm text-destructive">
-          {t("saved.load_error")}
+          {networkAwareMessage(saved.error, t, t("saved.load_error"))}
         </p>
       )}
       <div className="p-4 sm:p-6 flex justify-center">
@@ -181,7 +187,9 @@ export function SavedStream({
           isLoading={saved.isFetchingNextPage}
           onLoadMore={async () => {
             const result = await saved.fetchNextPage();
-            if (result.isFetchNextPageError) toast.error(t("saved.load_more_error"));
+            if (result.isFetchNextPageError) {
+              toast.error(networkAwareMessage(result.error, t, t("saved.load_more_error")));
+            }
           }}
           syncUrl={false}
           label={t("saved.load_more")}

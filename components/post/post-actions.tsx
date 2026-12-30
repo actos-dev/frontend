@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { FEATURE_COMMUNITIES } from "@/lib/features";
 import { useTranslation } from "@/lib/i18n";
 import { isAuthenticationProblem } from "@/lib/query/http";
@@ -129,7 +130,8 @@ export function PostActions({
             : postHref;
         router.push(`/login?returnUrl=${encodeURIComponent(currentPath)}`);
       } else {
-        toast.error((error as { detail?: string }).detail || t("postCard.vote_failed"));
+        const detail = (error as { detail?: string }).detail;
+        toast.error(networkAwareMessage(error, t, detail || t("postCard.vote_failed")));
       }
     }
   };
@@ -160,7 +162,8 @@ export function PostActions({
             : postHref;
         router.push(`/login?returnUrl=${encodeURIComponent(currentPath)}`);
       } else {
-        toast.error((error as { detail?: string }).detail || t("postCard.save_failed"));
+        const detail = (error as { detail?: string }).detail;
+        toast.error(networkAwareMessage(error, t, detail || t("postCard.save_failed")));
       }
     }
   };
@@ -203,7 +206,8 @@ export function PostActions({
             : postHref;
         router.push(`/login?returnUrl=${encodeURIComponent(currentPath)}`);
       } else {
-        toast.error((error as { detail?: string }).detail || t("states.postDeleteFailed"));
+        const detail = (error as { detail?: string }).detail;
+        toast.error(networkAwareMessage(error, t, detail || t("states.postDeleteFailed")));
       }
     }
   };

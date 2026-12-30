@@ -8,6 +8,7 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { ActorAvatar } from "@/components/ui/avatar";
 import { PopoverContent } from "@/components/ui/popover";
+import { toast } from "@/components/ui/toast";
 import { useTranslation } from "@/lib/i18n";
 import type { SessionUser } from "@/lib/stores/session-store";
 import { useSessionStore } from "@/lib/stores/session-store";
@@ -112,8 +113,8 @@ export function AccountMenu({
           <PopoverPrimitive.Close asChild>
             <button
               type="button"
-              onClick={() => {
-                logout();
+              onClick={async () => {
+                if ((await logout()) === false) toast.error(t("offline.action_failed"));
               }}
               className={cn(ITEM_CLASS, "text-danger hover:bg-danger/10")}
             >

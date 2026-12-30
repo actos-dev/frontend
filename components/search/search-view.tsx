@@ -5,6 +5,7 @@ import { Search, SearchX, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PostCard } from "@/components/feed/post-card";
+import { OfflineState } from "@/components/offline/offline-state";
 import { LoadMore } from "@/components/pagination/load-more";
 import { ActorSearchCard } from "@/components/search/actor-search-card";
 import { CommentSearchCard } from "@/components/search/comment-search-card";
@@ -16,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton, SkeletonPostCard } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
+import { isNetworkError, networkAwareMessage, useOnReconnect } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 import { parseSearchTab, SEARCH_TABS, type SearchTabType } from "@/lib/search-tabs";
 import { useSessionStore } from "@/lib/stores/session-store";
@@ -75,6 +77,7 @@ export function SearchView() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
   const [votes, setVotes] = useState<VoteMap>({});
   const [votesPrincipalId, setVotesPrincipalId] = useState<string | null>(null);
   const authStatus = useSessionStore((state) => state.status);
@@ -135,6 +138,7 @@ export function SearchView() {
       abortControllerRef.current = controller;
 
       setIsLoading(true);
+      setUnreachable(false);
 
       try {
         // The Communities tab is client-side only: there is no community
@@ -201,8 +205,13 @@ export function SearchView() {
           }
         }
       } catch (err: unknown) {
-        if ((err as Error).name !== "AbortError") {
-          toast.error(t("searchPage.search_network_error"));
+        if (isNetworkError(err)) {
+          // Results of an earlier query or tab do not answer this one.
+          setResults([]);
+          setNextCursor(null);
+          setUnreachable(true);
+        } else if ((err as Error).name !== "AbortError") {
+          toast.error(networkAwareMessage(err, t, t("searchPage.search_network_error")));
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -212,6 +221,10 @@ export function SearchView() {
     },
     [rememberSearch, t, viewerId],
   );
+
+  useOnReconnect(() => {
+    if (unreachable) void performSearch(inputQuery, activeTab);
+  });
 
   // Initial load if query is in URL
   useEffect(() => {
@@ -351,8 +364,8 @@ export function SearchView() {
         const newVotes = await fetchVoteMapClient((newItems as Post[]).map((post) => post.id));
         setVotes((prev) => ({ ...prev, ...newVotes }));
       }
-    } catch {
-      toast.error(t("searchPage.load_more_network_error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("searchPage.load_more_network_error")));
     } finally {
       setIsLoadingMore(false);
     }
@@ -453,6 +466,8 @@ export function SearchView() {
               </div>
             )}
           </div>
+        ) : unreachable ? (
+          <OfflineState onRetry={() => performSearch(inputQuery, activeTab)} />
         ) : results.length === 0 ? (
           /* 3. Boş Durum: Sıfır sonuç */
           <div className="py-12 px-4 sm:px-6">

@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 
 interface ResolveReportDialogProps {
@@ -118,7 +119,11 @@ export function ResolveReportDialog({
       onOpenChange(false);
       onSuccess?.(data.report);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : t("moderation.resolveDialog.server_error");
+      const msg = networkAwareMessage(
+        err,
+        t,
+        err instanceof Error ? err.message : t("moderation.resolveDialog.server_error"),
+      );
       setErrorMessage(msg);
       toast.error(msg);
     } finally {

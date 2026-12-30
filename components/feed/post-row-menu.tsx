@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "@/components/ui/toast";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { FEATURE_COMMUNITIES } from "@/lib/features";
 import { useTranslation } from "@/lib/i18n";
 import { isAuthenticationProblem } from "@/lib/query/http";
@@ -45,7 +46,8 @@ export function PostRowMenu({ post, isAuthor }: { post: Post; isAuthor: boolean 
       if (isAuthenticationProblem(error)) {
         router.push(`/login?returnUrl=${encodeURIComponent(window.location.pathname)}`);
       } else {
-        toast.error((error as { detail?: string }).detail || t("states.postDeleteFailed"));
+        const detail = (error as { detail?: string }).detail;
+        toast.error(networkAwareMessage(error, t, detail || t("states.postDeleteFailed")));
       }
     }
   };

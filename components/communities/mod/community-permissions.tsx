@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
 import { COMMUNITY_PERMISSION_VOCABULARY } from "@/lib/communities/permissions";
+import { networkAwareMessage } from "@/lib/connectivity";
 import { useTranslation } from "@/lib/i18n";
 
 export interface CommunityPermissionsProps {
@@ -54,8 +55,8 @@ export function CommunityPermissions({ communityName, canGrant }: CommunityPermi
           : t("communities.mod.permissions.success_revoked"),
       );
       setUsername("");
-    } catch {
-      toast.error(t("communities.mod.permissions.error"));
+    } catch (error) {
+      toast.error(networkAwareMessage(error, t, t("communities.mod.permissions.error")));
     } finally {
       setBusy(null);
     }

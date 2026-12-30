@@ -1,6 +1,8 @@
 import type { PermissionSummary } from "actos";
 import { create } from "zustand";
 import type { ActorType } from "@/components/ui/badge";
+import { isNetworkError, networkAwareMessage } from "@/lib/connectivity";
+import { t } from "@/lib/i18n";
 
 export type ActorRole = "user" | "moderator" | "admin";
 
@@ -27,10 +29,11 @@ export interface SessionState {
     apiKey: string,
     rememberMe?: boolean,
   ) => Promise<{ ok: boolean; user?: SessionUser; error?: string }>;
-  logout: () => Promise<void>;
+  /** Resolves to false when the server was unreachable and the session remains. */
+  logout: () => Promise<boolean>;
 }
 
-export const useSessionStore = create<SessionState>((set) => ({
+export const useSessionStore = create<SessionState>((set, get) => ({
   user: null,
   status: "idle",
   unreadCount: 0,
@@ -43,6 +46,7 @@ export const useSessionStore = create<SessionState>((set) => ({
   setUnreadCount: (count) => set({ unreadCount: count }),
 
   checkSession: async () => {
+    const previousStatus = get().status;
     set({ status: "loading" });
     try {
       const res = await fetch("/api/session", {
@@ -67,7 +71,13 @@ export const useSessionStore = create<SessionState>((set) => ({
       }
       set({ user: null, status: "unauthenticated", unreadCount: 0 });
       return null;
-    } catch {
+    } catch (error) {
+      // An unreachable server says nothing about the session, so keep what was
+      // known instead of showing the viewer as signed out.
+      if (isNetworkError(error)) {
+        set({ status: previousStatus });
+        return get().user;
+      }
       set({ user: null, status: "unauthenticated", unreadCount: 0 });
       return null;
     }
@@ -101,7 +111,7 @@ export const useSessionStore = create<SessionState>((set) => ({
       set({ user: null, status: "unauthenticated", unreadCount: 0 });
       return {
         ok: false,
-        error: err instanceof Error ? err.message : "Bağlantı hatası.",
+        error: networkAwareMessage(err, t, err instanceof Error ? err.message : "Bağlantı hatası."),
       };
     }
   },
@@ -113,8 +123,9 @@ export const useSessionStore = create<SessionState>((set) => ({
       });
     } catch (err) {
       console.warn("Logout request failed:", err);
-    } finally {
-      set({ user: null, status: "unauthenticated", unreadCount: 0 });
+      if (isNetworkError(err)) return false;
     }
+    set({ user: null, status: "unauthenticated", unreadCount: 0 });
+    return true;
   },
 }));
