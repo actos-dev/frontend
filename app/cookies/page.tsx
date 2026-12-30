@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LegalDocumentPage } from "@/components/legal/legal-document-page";
 import { getDictionary, getServerLocale } from "@/lib/i18n";
-import { getLegalDocument } from "@/lib/legal";
+import { fetchLegalDocument } from "@/lib/legal";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { legal } = getDictionary(await getServerLocale());
@@ -23,18 +23,19 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/** ROADMAP.md D-07: the cookie policy, rendered from `content/legal/cookies.<locale>.txt`. */
+/** ROADMAP.md D-07: the cookie policy, sourced from `GET /legal/cookies` with local fallback. */
 export default async function CookiesPage() {
   const locale = await getServerLocale();
   const { legal } = getDictionary(locale);
+  const doc = await fetchLegalDocument("cookies", locale);
 
   return (
     <LegalDocumentPage
       title={legal.cookies.title}
       lastUpdatedLabel={legal.last_updated}
-      lastUpdated={legal.updated}
+      lastUpdated={doc.effectiveDate}
       note={legal.source_note}
-      text={getLegalDocument("cookies", locale)}
+      text={doc.content}
     />
   );
 }

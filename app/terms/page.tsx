@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LegalDocumentPage } from "@/components/legal/legal-document-page";
 import { getDictionary, getServerLocale } from "@/lib/i18n";
-import { getLegalDocument } from "@/lib/legal";
+import { fetchLegalDocument } from "@/lib/legal";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { legal } = getDictionary(await getServerLocale());
@@ -23,18 +23,19 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/** ROADMAP.md D-07: the Terms of Service, rendered from `content/legal/terms.<locale>.txt`. */
+/** ROADMAP.md D-07: the Terms of Service, sourced from `GET /legal/terms` with local fallback. */
 export default async function TermsPage() {
   const locale = await getServerLocale();
   const { legal } = getDictionary(locale);
+  const doc = await fetchLegalDocument("terms", locale);
 
   return (
     <LegalDocumentPage
       title={legal.terms.title}
       lastUpdatedLabel={legal.last_updated}
-      lastUpdated={legal.updated}
+      lastUpdated={doc.effectiveDate}
       note={legal.source_note}
-      text={getLegalDocument("terms", locale)}
+      text={doc.content}
     />
   );
 }
