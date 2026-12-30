@@ -1,10 +1,9 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { ArrowRight, Bell, KeyRound } from "lucide-react";
+import { Bell } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { SignInPrompt } from "@/components/auth/sign-in-prompt";
 import type { InboxFilterTab } from "@/components/inbox/inbox-view";
 import { InboxView } from "@/components/inbox/inbox-view";
-import { Button } from "@/components/ui/button";
 import { ErrorStateRetry } from "@/components/ui/error-state-retry";
 import { getServerClient } from "@/lib/actos";
 import { describeError } from "@/lib/errors";
@@ -46,48 +45,15 @@ export default async function InboxPage(props: InboxPageProps) {
   // Açıkça oturum açma kartı ve /login?returnUrl=/inbox yönlendirmesi sunar
   if (!isAuthenticated) {
     return (
-      <div
-        data-testid="inbox-anonymous-card"
-        className="py-16 px-4 sm:px-6 max-w-lg mx-auto text-center space-y-6"
-      >
-        <div className="w-14 h-14 mx-auto rounded-2xl bg-surface-2 border border-border/80 flex items-center justify-center shadow-xs">
-          <Bell className="w-7 h-7 text-primary" />
-        </div>
-
-        <div className="space-y-2">
-          <h1 className="text-xl sm:text-2xl font-bold text-foreground font-serif tracking-tight">
-            {t("inbox.anonymous.title")}
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            {t("inbox.anonymous.description")}
-          </p>
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-          <Button
-            asChild
-            size="default"
-            className="rounded-xl w-full sm:w-auto px-6 cursor-pointer"
-          >
-            <Link href="/login?returnUrl=/inbox">
-              <KeyRound className="w-4 h-4 mr-2" />
-              <span>{t("inbox.anonymous.login_button")}</span>
-            </Link>
-          </Button>
-
-          <Button
-            asChild
-            variant="outline"
-            size="default"
-            className="rounded-xl w-full sm:w-auto px-6 cursor-pointer"
-          >
-            <Link href="/register">
-              <span>{t("inbox.anonymous.register_button")}</span>
-              <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
-            </Link>
-          </Button>
-        </div>
-      </div>
+      <SignInPrompt
+        testId="inbox-anonymous-card"
+        icon={<Bell className="w-7 h-7" aria-hidden="true" />}
+        title={t("inbox.anonymous.title")}
+        description={t("inbox.anonymous.description")}
+        loginLabel={t("inbox.anonymous.login_button")}
+        registerLabel={t("inbox.anonymous.register_button")}
+        returnUrl="/inbox"
+      />
     );
   }
 

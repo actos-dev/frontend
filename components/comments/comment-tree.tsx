@@ -3,7 +3,7 @@
 import { type InfiniteData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import type { Comment, CommentNode as CommentNodeType } from "actos";
 import { ArrowDownUp, MessageSquare, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CommentForm } from "@/components/comments/comment-form";
 import { CommentNodeComponent } from "@/components/comments/comment-node";
 import { LoadMore } from "@/components/pagination/load-more";
@@ -27,6 +27,42 @@ export interface CommentTreeProps {
 }
 
 const COLLAPSED_STORAGE_KEY = "actos_collapsed_comments";
+const MAX_COMMENT_DEPTH = 6;
+const REPLY_HIGHLIGHT_MS = 4000;
+
+interface RecentReplyState {
+  id: string;
+  parentId: string;
+  atCutoff: boolean;
+}
+
+function findNodeDepth(nodes: CommentNodeType[], targetId: string, depth = 0): number | null {
+  for (const node of nodes) {
+    if (node.id === targetId) return depth;
+    if (node.replies && node.replies.length > 0) {
+      const found = findNodeDepth(node.replies, targetId, depth + 1);
+      if (found !== null) return found;
+    }
+  }
+  return null;
+}
+
+function focusAndRevealElement(el: HTMLElement | null): void {
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+  const isOutOfView = rect.top < 0 || rect.bottom > viewportHeight;
+  if (isOutOfView) {
+    const prefersReducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView?.({
+      block: "nearest",
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
+  }
+  el.focus?.({ preventScroll: true });
+}
 
 function getStoredCollapsed(): Set<string> {
   if (typeof window === "undefined" || !window.sessionStorage) {
@@ -117,6 +153,10 @@ export function CommentTree({
   const queryClient = useQueryClient();
   const [sort, setSort] = useState<"top" | "new">("top");
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set());
+  const [recentReply, setRecentReply] = useState<RecentReplyState | null>(null);
+  const [activeHighlightId, setActiveHighlightId] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState<string>("");
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const compatibilityInitialData =
     initialComments === undefined
@@ -160,6 +200,21 @@ export function CommentTree({
     setCollapsedIds(getStoredCollapsed());
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!recentReply) return;
+    const selector = recentReply.atCutoff
+      ? `[data-testid="new-reply-cutoff-link-${recentReply.id}"]`
+      : `[data-testid="comment-node-${recentReply.id}"]`;
+    const target = document.querySelector<HTMLElement>(selector);
+    focusAndRevealElement(target);
+  }, [recentReply]);
+
   const handleToggleCollapse = useCallback((commentId: string) => {
     setCollapsedIds((prev) => {
       const next = new Set(prev);
@@ -192,7 +247,29 @@ export function CommentTree({
 
   // Alt Yanıt Eklendiğinde
   const handleReplyAdded = (parentId: string, reply: Comment) => {
+    const parentDepth = findNodeDepth(comments, parentId) ?? 0;
+    const atCutoff = parentDepth >= MAX_COMMENT_DEPTH - 1;
+
+    setCollapsedIds((prev) => {
+      if (!prev.has(parentId)) return prev;
+      const next = new Set(prev);
+      next.delete(parentId);
+      storeCollapsed(next);
+      return next;
+    });
+
     updateCachedComments((prev) => appendReplyToTree(prev, parentId, reply));
+
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    setRecentReply({ id: reply.id, parentId, atCutoff });
+    setActiveHighlightId(atCutoff ? null : reply.id);
+    setAnnouncement(atCutoff ? t("comments.reply_posted_deep") : t("comments.reply_posted"));
+
+    if (!atCutoff) {
+      highlightTimerRef.current = setTimeout(() => {
+        setActiveHighlightId((current) => (current === reply.id ? null : current));
+      }, REPLY_HIGHLIGHT_MS);
+    }
   };
 
   // Yorum Güncellendiğinde
@@ -274,6 +351,11 @@ export function CommentTree({
         <CommentForm postId={postId} onSuccess={handleRootCommentCreated} />
       </div>
 
+      {/* Screen-reader status for newly posted replies */}
+      <div role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </div>
+
       {/* 3. Yorum Ağacı / Boş Durum */}
       {comments.length === 0 ? (
         <div
@@ -292,9 +374,11 @@ export function CommentTree({
               postId={postId}
               postAuthorId={postAuthorId}
               postAuthorUsername={postAuthorUsername}
-              highlightedCommentId={highlightedCommentId}
+              highlightedCommentId={activeHighlightId ?? highlightedCommentId}
+              recentReplyId={recentReply?.atCutoff ? recentReply.id : null}
+              recentReplyParentId={recentReply?.atCutoff ? recentReply.parentId : null}
               depth={0}
-              maxDepth={6}
+              maxDepth={MAX_COMMENT_DEPTH}
               collapsedIds={collapsedIds}
               onToggleCollapse={handleToggleCollapse}
               onCommentUpdated={handleCommentUpdated}

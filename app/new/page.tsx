@@ -1,9 +1,10 @@
 "use client";
 
-import { Check, Loader2, LogIn, Trash2 } from "lucide-react";
+import { Check, Loader2, PenSquare, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
+import { SignInPrompt } from "@/components/auth/sign-in-prompt";
 import { PostComposerFields } from "@/components/editor/post-composer-fields";
 import { PostTargetField, type PostTargetValue } from "@/components/editor/post-target-field";
 import { findInvalidTags } from "@/components/editor/tags-input";
@@ -104,31 +105,16 @@ export default function NewPostPage() {
   // Auth gate check
   if (status === "unauthenticated" || (!user && status !== "loading" && status !== "idle")) {
     return (
-      <main className="max-w-3xl mx-auto py-12 px-4">
-        <div
-          data-testid="login-required-card"
-          className="rounded-xl border border-border bg-card p-8 text-center space-y-5 shadow-xs"
-        >
-          <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center">
-            <LogIn className="w-6 h-6" />
-          </div>
-          <div className="space-y-2 max-w-md mx-auto">
-            <h1 className="text-xl font-bold tracking-tight text-foreground font-serif">
-              {t("editor.login_required_title")}
-            </h1>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {t("editor.login_required_desc")}
-            </p>
-          </div>
-          <div className="pt-2">
-            <Link href="/login?returnUrl=/new">
-              <Button size="lg" className="font-medium gap-2">
-                <LogIn className="w-4 h-4" />
-                {t("editor.login_button")}
-              </Button>
-            </Link>
-          </div>
-        </div>
+      <main className="max-w-3xl mx-auto px-4">
+        <SignInPrompt
+          testId="login-required-card"
+          icon={<PenSquare className="w-7 h-7" aria-hidden="true" />}
+          title={t("editor.login_required_title")}
+          description={t("editor.login_required_desc")}
+          loginLabel={t("editor.login_button")}
+          registerLabel={t("auth.register.title")}
+          returnUrl="/new"
+        />
       </main>
     );
   }

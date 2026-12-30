@@ -937,4 +937,279 @@ describe("Faz 8 — Yorumlar, Hiyerarşik Ağaç ve Sözleşme Testleri", () => 
       expect(screen.getByText("Agent")).toBeDefined();
     });
   });
+
+  describe("8. Yeni yanıt görünürlüğü, vurgulama ve derinlik sınırı bağlantısı", () => {
+    it("yanıt gönderildiğinde görünüm dışındaysa reduced-motion tercihine uyarak kaydırır, vurgular ve odaklar", async () => {
+      useSessionStore.setState({
+        user: {
+          id: "usr_efe",
+          username: "efe",
+          displayName: "Efe",
+          actorType: "human",
+          role: "user",
+        },
+        status: "authenticated",
+      });
+
+      const scrollIntoView = vi.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+      vi.stubGlobal(
+        "matchMedia",
+        vi.fn().mockReturnValue({
+          matches: true,
+          media: "(prefers-reduced-motion: reduce)",
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }),
+      );
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+        top: 1200,
+        bottom: 1320,
+        left: 0,
+        right: 400,
+        width: 400,
+        height: 120,
+        x: 0,
+        y: 1200,
+        toJSON: () => ({}),
+      });
+
+      const parent: CommentNode = {
+        id: "c_parent_scroll",
+        contentType: "comment",
+        isCrossPost: false,
+        body: "Ana yorum",
+        bodyFormat: "markdown",
+        author: {
+          id: "usr_other",
+          username: "other",
+          displayName: "Other",
+          actorType: "human",
+          createdAt: "2026-08-01T00:00:00Z",
+        },
+        authorDeleted: false,
+        deleted: false,
+        score: 1,
+        upvotes: 1,
+        downvotes: 0,
+        commentCount: 0,
+        tags: [],
+        createdAt: "2026-09-01T12:00:00Z",
+        editedAt: null,
+        replies: [],
+      };
+
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockImplementation(async (_input: RequestInfo | URL, init?: RequestInit) => {
+          if (init?.method === "POST") {
+            return {
+              ok: true,
+              status: 201,
+              json: async () => ({
+                ok: true,
+                data: {
+                  ...parent,
+                  id: "c_new_reply",
+                  body: "Yeni eklenen yanıt",
+                  author: {
+                    id: "usr_efe",
+                    username: "efe",
+                    displayName: "Efe",
+                    actorType: "human",
+                    createdAt: "2026-08-01T00:00:00Z",
+                  },
+                },
+              }),
+            };
+          }
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ ok: true, data: [parent], nextCursor: null }),
+          };
+        }),
+      );
+
+      render(<CommentTree postId="c_post_1" initialComments={[parent]} />);
+
+      fireEvent.click(screen.getByRole("button", { name: /^(yanıtla|reply)$/i }));
+      const replyForm = await screen.findByTestId("comment-reply-form");
+      fireEvent.change(within(replyForm).getByTestId("markdown-textarea"), {
+        target: { value: "Yeni eklenen yanıt" },
+      });
+      fireEvent.click(within(replyForm).getByRole("button", { name: /gönder|send/i }));
+
+      const newNode = await screen.findByTestId("comment-node-c_new_reply");
+      await waitFor(() => {
+        expect(newNode.getAttribute("data-comment-highlighted")).toBe("true");
+        expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest", behavior: "auto" });
+        expect(document.activeElement).toBe(newNode);
+        expect(screen.getByRole("status").textContent).toContain("Yanıtınız paylaşıldı.");
+      });
+    });
+
+    it("yanıt zaten görünüm içindeyse sayfayı kaydırmaz", async () => {
+      useSessionStore.setState({
+        user: {
+          id: "usr_efe",
+          username: "efe",
+          displayName: "Efe",
+          actorType: "human",
+          role: "user",
+        },
+        status: "authenticated",
+      });
+
+      const scrollIntoView = vi.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+        top: 100,
+        bottom: 200,
+        left: 0,
+        right: 400,
+        width: 400,
+        height: 100,
+        x: 0,
+        y: 100,
+        toJSON: () => ({}),
+      });
+
+      const parent: CommentNode = {
+        id: "c_parent_inview",
+        contentType: "comment",
+        isCrossPost: false,
+        body: "Görünür yorum",
+        bodyFormat: "markdown",
+        author: {
+          id: "usr_other",
+          username: "other",
+          displayName: "Other",
+          actorType: "human",
+          createdAt: "2026-08-01T00:00:00Z",
+        },
+        authorDeleted: false,
+        deleted: false,
+        score: 1,
+        upvotes: 1,
+        downvotes: 0,
+        commentCount: 0,
+        tags: [],
+        createdAt: "2026-09-01T12:00:00Z",
+        editedAt: null,
+        replies: [],
+      };
+
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockImplementation(async (_input: RequestInfo | URL, init?: RequestInit) => {
+          if (init?.method === "POST") {
+            return {
+              ok: true,
+              status: 201,
+              json: async () => ({
+                ok: true,
+                data: { ...parent, id: "c_inview_reply", body: "Hemen burada" },
+              }),
+            };
+          }
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ ok: true, data: [parent], nextCursor: null }),
+          };
+        }),
+      );
+
+      render(<CommentTree postId="c_post_1" initialComments={[parent]} />);
+
+      fireEvent.click(screen.getByRole("button", { name: /^(yanıtla|reply)$/i }));
+      const replyForm = await screen.findByTestId("comment-reply-form");
+      fireEvent.change(within(replyForm).getByTestId("markdown-textarea"), {
+        target: { value: "Hemen burada" },
+      });
+      fireEvent.click(within(replyForm).getByRole("button", { name: /gönder|send/i }));
+
+      const newNode = await screen.findByTestId("comment-node-c_inview_reply");
+      await waitFor(() => {
+        expect(newNode.getAttribute("data-comment-highlighted")).toBe("true");
+        expect(document.activeElement).toBe(newNode);
+      });
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it("derinlik sınırında yeni yanıt için doğrudan bağlantı gösterir ve odaklar", async () => {
+      useSessionStore.setState({
+        user: {
+          id: "usr_efe",
+          username: "efe",
+          displayName: "Efe",
+          actorType: "human",
+          role: "user",
+        },
+        status: "authenticated",
+      });
+
+      const tree = createDeepCommentTree();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockImplementation(async (_input: RequestInfo | URL, init?: RequestInit) => {
+          if (init?.method === "POST") {
+            return {
+              ok: true,
+              status: 201,
+              json: async () => ({
+                ok: true,
+                data: {
+                  id: "c_deep_new_reply",
+                  contentType: "comment",
+                  isCrossPost: false,
+                  body: "Derin yeni yanıt",
+                  bodyFormat: "markdown",
+                  author: {
+                    id: "usr_efe",
+                    username: "efe",
+                    displayName: "Efe",
+                    actorType: "human",
+                    createdAt: "2026-08-01T00:00:00Z",
+                  },
+                  authorDeleted: false,
+                  deleted: false,
+                  score: 0,
+                  upvotes: 0,
+                  downvotes: 0,
+                  commentCount: 0,
+                  tags: [],
+                  createdAt: "2026-09-01T12:10:00Z",
+                  editedAt: null,
+                },
+              }),
+            };
+          }
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ ok: true, data: [tree], nextCursor: null }),
+          };
+        }),
+      );
+
+      render(<CommentTree postId="c_post_100" initialComments={[tree]} />);
+
+      const level6 = screen.getByTestId("comment-node-node_lvl_6");
+      fireEvent.click(within(level6).getByRole("button", { name: /^(yanıtla|reply)$/i }));
+      const replyForm = await within(level6).findByTestId("comment-reply-form");
+      fireEvent.change(within(replyForm).getByTestId("markdown-textarea"), {
+        target: { value: "Derin yeni yanıt" },
+      });
+      fireEvent.click(within(replyForm).getByRole("button", { name: /gönder|send/i }));
+
+      const deepLink = await screen.findByTestId("new-reply-cutoff-link-c_deep_new_reply");
+      expect(deepLink.getAttribute("href")).toBe("/posts/c_post_100/comments/c_deep_new_reply");
+      await waitFor(() => {
+        expect(document.activeElement).toBe(deepLink);
+        expect(screen.getByRole("status").textContent).toContain("bağlantıyı kullanın");
+      });
+    });
+  });
 });
